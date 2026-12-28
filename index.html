@@ -73,7 +73,8 @@ main{max-width:1240px;margin:0 auto;padding:16px}
 .fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .lbl{font-weight:800;font-size:14px;color:var(--mute);margin:10px 0 6px}
 .mesas{display:grid;gap:5px;grid-template-columns:repeat(10,minmax(0,1fr))}
-.mesas button.ocup{background:#fde68a;color:#1c1300}.mesas button.llevar{grid-column:span 2}
+.mesas button.ocup{background:#fde68a;color:#1c1300}
+.mesas button.otra{outline:2px dashed #94a3b8;outline-offset:-3px;position:relative}.mesas button i{position:absolute;right:3px;top:1px;font-style:normal;font-size:9px;opacity:.75}.mesas button.llevar{grid-column:span 2}
 .mesas button{min-width:0;background:var(--selva2);color:var(--ink);font-weight:800;padding:0 10px}
 .mesas button[aria-pressed=true]{background:var(--selva);color:#fff}
 .cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
@@ -120,11 +121,11 @@ main{max-width:1240px;margin:0 auto;padding:16px}
  <div class="panel">
   <div class="lbl" style="margin-top:0">¿Quién es usted?</div>
   <input id="nombre" type="hidden">
-  <style>.meseras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  <style>.meseras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
   .meseras button{min-height:48px;font-weight:800;font-size:14px;background:var(--bg,#eee);border:2px solid var(--line);color:inherit;padding:0 4px}
   .meseras button.sel{background:var(--mango,#f59e0b);border-color:var(--mango,#f59e0b);color:#1f1300}
   .meseras.pide button{border-color:#d62f2f}</style>
-  <div class="meseras" id="meseras"><button data-n="Mesera 1">Mesera 1</button><button data-n="Mesera 2">Mesera 2</button><button data-n="Mesera 3">Mesera 3</button><button data-n="Mesera 4">Mesera 4</button></div>
+  <div class="meseras" id="meseras"><button data-n="Mesera 1">Mesera 1</button><button data-n="Mesera 2">Mesera 2</button><button data-n="Mesera 3">Mesera 3</button></div>
   <div class="lbl">Mesa</div>
   <div class="mesas" id="mesas"></div>
   <div id="mesa-info" class="hide" style="margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--mango2);font-weight:700;font-size:14px"></div>
@@ -536,12 +537,12 @@ $('salir').onclick = () => { ls.set('paraiso_clave', ''); CLAVE = ''; location.r
 /* ---------- Estado de la pantalla ---------- */
 let MENU = MENU_BASE, pedidos = [], vista = ls.get('paraiso_vista', 'mesera');
 let mesa = '', cat = '', carrito = [], visto = new Set(), sonido = false, primera = true;
-const MESERAS = ['Mesera 1', 'Mesera 2', 'Mesera 3', 'Mesera 4'];
+const MESERAS = ['Mesera 1', 'Mesera 2', 'Mesera 3'];
 $('nombre').value = MESERAS.includes(ls.get('paraiso_mesera', '')) ? ls.get('paraiso_mesera', '') : '';
 function marcarMesera(){ [...$('meseras').children].forEach(b => b.classList.toggle('sel', b.dataset.n === $('nombre').value)); $('meseras').classList.toggle('pide', !$('nombre').value) }
 marcarMesera();
 $('meseras').onclick = e => { const b = e.target.closest('button[data-n]'); if (!b) return;
-  $('nombre').value = b.dataset.n; ls.set('paraiso_mesera', b.dataset.n); marcarMesera(); pintarMis() };
+  $('nombre').value = b.dataset.n; ls.set('paraiso_mesera', b.dataset.n); marcarMesera(); pintarMis(); pintarMesas() };
 $('red').textContent = enLinea ? 'Conectando…' : 'Modo prueba';
 
 function mostrar(v){
@@ -554,9 +555,15 @@ for (const x of VISTAS) $('v-' + x).onclick = () => mostrar(x);
 /* ---------- Mesera ---------- */
 function pintarMesas(){
   const ms = Array.from({length: MESAS}, (_, i) => String(i + 1)).concat(['Para llevar']);
-  const ocup = new Set(abiertos().map(p => p.mesa));   // mesas con cuenta abierta
-  $('mesas').innerHTML = ms.map(m => `<button data-m="${esc(m)}" aria-pressed="${m === mesa}" class="${m === 'Para llevar' ? 'llevar' : ocup.has(m) ? 'ocup' : ''}" title="${ocup.has(m) ? 'Mesa ocupada (cuenta abierta)' : ''}">${m === 'Para llevar' ? 'Llevar' : m}</button>`).join('')
-    + '<small style="grid-column:1/-1;color:var(--mute);font-size:12px"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#fde68a;vertical-align:middle"></span> amarillo = mesa ocupada (sin cobrar)</small>';
+  // Amarillo = mesas de la mesera elegida (sin cobrar) · borde punteado = mesa de otra mesera
+  const ab = abiertos(), mias = new Set(ab.filter(esMio).map(p => p.mesa)), otras = new Map();
+  ab.filter(p => !esMio(p)).forEach(p => otras.set(p.mesa, p.mesera));
+  $('mesas').innerHTML = ms.map(m => {
+    const cls = m === 'Para llevar' ? 'llevar' : mias.has(m) ? 'ocup' : otras.has(m) ? 'otra' : '';
+    const tt = mias.has(m) ? 'Su mesa (sin cobrar)' : otras.has(m) ? 'Mesa de ' + otras.get(m) : '';
+    return `<button data-m="${esc(m)}" aria-pressed="${m === mesa}" class="${cls}" title="${esc(tt)}">${m === 'Para llevar' ? 'Llevar' : m}${otras.has(m) && !mias.has(m) ? `<i>${esc(otras.get(m).replace('Mesera ', 'M'))}</i>` : ''}</button>`;
+  }).join('')
+    + `<small style="grid-column:1/-1;color:var(--mute);font-size:12px"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#fde68a;vertical-align:middle"></span> amarillo = mesas de ${esc($('nombre').value || 'la mesera')} · <span style="display:inline-block;width:10px;height:10px;border-radius:3px;border:2px dashed #94a3b8;vertical-align:middle"></span> mesa de otra mesera</small>`;
 }
 $('mesas').onclick = e => { const b = e.target.closest('button'); if (!b) return; mesa = b.dataset.m; pintarMesas(); pintarCarrito() };
 
@@ -620,7 +627,7 @@ $('lineas').oninput = e => { if (e.target.matches('input')) carrito[e.target.dat
 
 $('enviar').onclick = async () => {
   const nombre = $('nombre').value.trim();
-  if (!nombre){ avisar('Toque arriba quién es: Mesera 1, 2, 3 o 4.', true); $('meseras').scrollIntoView({block: 'center'}); return }
+  if (!nombre){ avisar('Toque arriba quién es: Mesera 1, 2 o 3.', true); $('meseras').scrollIntoView({block: 'center'}); return }
   if (!mesa || !carrito.length) return;
   $('enviar').disabled = true; $('enviar').textContent = 'Enviando…';
   const items = carrito.map(l => ({n: l.n, p: l.p, c: l.c, nota: l.nota.trim()}));
@@ -646,12 +653,14 @@ const filtroHtml = () => `<div class="filtro"><button data-solo="0" class="${SOL
 const etqMesera = p => `<span class="qm ${esMio(p) ? 'yo' : ''}">${esc(p.mesera)}</span>`;
 document.addEventListener('click', e => { const b = e.target.closest('[data-solo]'); if (!b) return;
   SOLO_MIAS = b.dataset.solo === '1'; ls.set('paraiso_solo_mias', SOLO_MIAS); pintar() });
+// Todo se muestra en el orden en que se hizo el pedido (el primero arriba)
+const porOrden = (a, b) => new Date(a.creado) - new Date(b.creado);
 function grupos(){
   const ms = misPedidos(), viejo = (a, b) => new Date(a.listo_at || a.creado) - new Date(b.listo_at || b.creado);
   return {
-    por: ms.filter(p => p.estado === 'listo' || (p.estado === 'preparando' && p.items.some(l => l.ok))).sort((a, b) => (b.estado === 'listo') - (a.estado === 'listo') || viejo(a, b)),
-    coc: ms.filter(p => ['pendiente', 'preparando', 'sinenviar'].includes(p.estado)).sort(viejo),
-    ent: ms.filter(p => p.estado === 'entregado').sort((a, b) => new Date(b.entregado_at || b.creado) - new Date(a.entregado_at || a.creado))
+    por: ms.filter(p => p.estado === 'listo' || (p.estado === 'preparando' && p.items.some(l => l.ok))).sort(porOrden),
+    coc: ms.filter(p => ['pendiente', 'preparando', 'sinenviar'].includes(p.estado)).sort(porOrden),
+    ent: ms.filter(p => p.estado === 'entregado').sort(porOrden)
   };
 }
 function pintarTabEnt(){
@@ -660,7 +669,7 @@ function pintarTabEnt(){
 }
 function pintarMis(){
   if (!$('nombre').value){ $('mis-lista').innerHTML = '<p class="vacio">Toque arriba su número de mesera.</p>'; return }
-  const g = grupos(), ms = misPedidos().filter(p => p.estado !== 'sinenviar').sort((a, b) => new Date(b.creado) - new Date(a.creado));
+  const g = grupos(), ms = misPedidos().filter(p => p.estado !== 'sinenviar').sort(porOrden);
   const cola = misPedidos().filter(p => p.estado === 'sinenviar');
   const chip = p => p.estado === 'entregado' ? '<span class="est e-entregado">✓ En mesa</span>' : `<span class="est e-${p.estado}">${ETQ[p.estado] || esc(p.estado)}</span>`;
   $('mis-lista').innerHTML = filtroHtml() + `<div class="mini-res">
@@ -697,7 +706,7 @@ function pintarEntregas(){
   $('e-coc').innerHTML = g.coc.map(p => `<div class="ec"><div class="top"><h3>${mesaT(p)}</h3><span class="est e-${p.estado}">${ETQ[p.estado] || esc(p.estado)}</span></div>
       <ul class="lst">${p.items.map(l => `<li class="${l.ok ? 'ok' : ''}">${l.ok ? '<span class="v">✓</span> ' : ''}${l.c} × ${esc(l.n)}</li>`).join('')}</ul>
       <small>pedido ${hora(p.creado)} · hace ${minutos(p.creado)} min</small></div>`).join('') || '<p class="vacio">Nada en cocina.</p>';
-  $('e-ent').innerHTML = g.ent.slice(0, 40).map(p => `<div class="ec"><div class="top"><h3>${mesaT(p)}</h3><span class="est e-entregado">✓ En mesa ${p.entregado_at ? hora(p.entregado_at) : ''}</span></div>
+  $('e-ent').innerHTML = g.ent.map(p => `<div class="ec"><div class="top"><h3>${mesaT(p)}</h3><span class="est e-entregado">✓ En mesa ${p.entregado_at ? hora(p.entregado_at) : ''}</span></div>
       <ul class="lst">${p.items.map(l => `<li>${l.c} × ${esc(l.n)}</li>`).join('')}</ul>
       <small>pedido ${hora(p.creado)} · ${plata(p.total)}</small>
       ${p.pagado_at ? `<div class="pagado">✓ Pagado · ${esc(p.pago || '')}</div>` : `<button class="btn-cobrar" data-cobrar="${esc(p.mesa === 'Para llevar' ? 'L-' + p.id : p.mesa)}">Cobrar ${esc(nomMesa(p.mesa))}</button>`}
@@ -754,7 +763,7 @@ function pintarCocina(){
   $('nuevos').innerHTML = nuevos.map(p => ticket(p, false)).join('') || '<p class="vacio">Sin pedidos nuevos.</p>';
   $('prep').innerHTML = prep.map(p => ticket(p, true)).join('') || '<p class="vacio">Nada en preparación.</p>';
   const fin = pedidos.filter(p => p.estado === 'listo' || p.estado === 'entregado')
-    .sort((a, b) => (a.estado === 'listo' ? -1 : 0) - (b.estado === 'listo' ? -1 : 0) || new Date(b.listo_at || b.creado) - new Date(a.listo_at || a.creado));
+    .sort(porOrden);
   $('n-fin').textContent = fin.length;
   $('fin').innerHTML = fin.map(p => `<div class="fin ${p.estado === 'entregado' ? 'ent' : ''}">
       <div class="top"><b>${p.mesa === 'Para llevar' ? 'Para llevar' : 'Mesa ' + esc(p.mesa)}${quien(p) ? ' · ' + esc(quien(p)) : ''}</b>
@@ -846,7 +855,7 @@ function cuentas(){
   const m = new Map();
   abiertos().forEach(p => { const k = p.mesa === 'Para llevar' ? 'L-' + p.id : p.mesa; if (!m.has(k)) m.set(k, []); m.get(k).push(p) });
   return [...m.entries()].map(([k, ps]) => ({k, mesa: ps[0].mesa, ps, total: ps.reduce((s, p) => s + Number(p.total), 0)}))
-    .sort((a, b) => (+a.mesa || 99) - (+b.mesa || 99));
+    .sort((a, b) => Math.min(...a.ps.map(p => +new Date(p.creado))) - Math.min(...b.ps.map(p => +new Date(p.creado))));
 }
 function pintarCuentas(){
   const cs = cuentas();
@@ -858,7 +867,7 @@ function pintarCuentas(){
       <ul>${Object.entries(items).map(([n, q]) => `<li>${q} × ${esc(n)}</li>`).join('')}</ul>
       ${faltan ? `<div class="falta">Faltan ${faltan} pedido(s) por entregar</div>` : ''}
       <div class="tot">${plata(c.total)}</div>
-      <div class="pagos">${['Efectivo','Transferencia','Tarjeta'].map(f => `<button data-k="${esc(c.k)}" data-f="${f}">${f}</button>`).join('')}</div></div>`;
+      <small style="color:var(--mute)">Se cobra en la pestaña Entregas.</small></div>`;
   }).join('') : '<p class="vacio">No hay mesas por cobrar.</p>';
 }
 /* ---------- Cobro (Caja y meseras) ---------- */
@@ -916,7 +925,7 @@ $('cuentas').onclick = e => { const b = e.target.closest('button[data-k]'); if (
 
 /* Cobradas hoy, con la foto de las transferencias */
 let PAGOS = [];
-async function cargarPagos(){ try { PAGOS = await API.pagos() } catch (err){} pintarCobradas() }
+async function cargarPagos(){ try { PAGOS = (await API.pagos()).slice().sort((a, b) => new Date(a.creado) - new Date(b.creado)) } catch (err){} pintarCobradas() }
 function pintarCobradas(){
   if (!$('cobradas')) return;
   let filas;
@@ -927,7 +936,7 @@ function pintarCobradas(){
   if (!filas.length){
     // Sin tabla de pagos: se arma la lista con los pedidos pagados
     const g = new Map(); pedidos.filter(p => p.pagado_at).forEach(p => { const k = p.mesa + '|' + p.pagado_at.slice(0, 16) + '|' + p.pago; if (!g.has(k)) g.set(k, {creado: p.pagado_at, mesa: p.mesa, metodo: p.pago, total: 0}); g.get(k).total += Number(p.total) });
-    filas = [...g.values()].sort((a, b) => b.creado.localeCompare(a.creado)).map(x => `<div class="cob"><span>${hora(x.creado)}</span><span><b>${esc(nomMesa(x.mesa))} · ${plata(x.total)}</b><br><span class="v">✓ ${esc(x.metodo || '')}</span></span><span class="v" style="font-size:22px">✓</span></div>`);
+    filas = [...g.values()].sort((a, b) => a.creado.localeCompare(b.creado)).map(x => `<div class="cob"><span>${hora(x.creado)}</span><span><b>${esc(nomMesa(x.mesa))} · ${plata(x.total)}</b><br><span class="v">✓ ${esc(x.metodo || '')}</span></span><span class="v" style="font-size:22px">✓</span></div>`);
   }
   $('cobradas').innerHTML = filas.length ? filas.join('') : '<p class="vacio">Todavía no se ha cobrado nada hoy.</p>';
 }
@@ -998,12 +1007,12 @@ function pintarResumen(){
   }
   $('apil').innerHTML = vivos.length ? ['falta','proc','ok'].map(k => `<i style="width:${g[k].length / vivos.length * 100}%;background:${COL[k]}"></i>`).join('') : '';
   const orden = {falta: 0, proc: 1, ok: 2};
-  $('top').innerHTML = vivos.length ? [...vivos].sort((a, b) => orden[grupo(a)] - orden[grupo(b)] || new Date(a.creado) - new Date(b.creado)).map(p => `<div class="lped" style="border-color:${COL[grupo(p)]}">
+  $('top').innerHTML = vivos.length ? [...vivos].sort(porOrden).map(p => `<div class="lped" style="border-color:${COL[grupo(p)]}">
       <span class="tag" style="background:${COL[grupo(p)]}">${ETQ[p.estado] || esc(p.estado)}</span>
       <div><b>${p.mesa === 'Para llevar' ? 'Llevar' : 'Mesa ' + esc(p.mesa)}${quien(p) ? ' · ' + esc(quien(p)) : ''}</b> <span style="color:var(--mute);font-size:13px">${hora(p.creado)} · ${esc(p.mesera)}</span>
       <p>${p.items.map(l => l.c + '× ' + esc(l.n)).join(', ')}</p></div><span class="v">${plata(p.total)}</span></div>`).join('')
     : '<p class="vacio">Todavía no hay pedidos.</p>';
-  $('tabla').innerHTML = [...pedidos].sort((a, b) => new Date(b.creado) - new Date(a.creado)).map(p => `<tr>
+  $('tabla').innerHTML = [...pedidos].sort(porOrden).map(p => `<tr>
     <td>${hora(p.creado)}</td><td>${esc(p.mesa)}</td><td>${esc(p.mesera)}</td>
     <td>${p.items.map(l => l.c + '× ' + esc(l.n)).join('<br>')}</td>
     <td><span class="est" style="color:#fff;background:${p.estado === 'cancelado' ? 'var(--mute)' : COL[grupo(p)]}">${ETQ[p.estado] || esc(p.estado)}</span></td><td class="num">${plata(p.total)}</td>
