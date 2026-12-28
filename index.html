@@ -105,7 +105,7 @@ main{max-width:1240px;margin:0 auto;padding:16px}
 .ped h3{font-size:20px}
 .est{font-weight:800;font-size:13px;padding:4px 10px;border-radius:99px;white-space:nowrap}
 .e-pendiente{background:var(--mango2);color:var(--ink)}.e-preparando{background:#fde68a;color:#3b2b00}
-.e-listo{background:var(--verde);color:#fff}.e-entregado{background:var(--selva2);color:var(--mute)}.e-cancelado{background:#f3d3d0;color:#7a1d17}
+.e-listo{background:var(--verde);color:#fff}.e-sinenviar{background:var(--rojo);color:#fff}.e-entregado{background:var(--selva2);color:var(--mute)}.e-cancelado{background:#f3d3d0;color:#7a1d17}
 .ped.listo{border:2px solid var(--verde);animation:latido 1.2s ease-in-out infinite}
 @keyframes latido{50%{box-shadow:0 0 0 6px rgba(31,154,75,.25)}}
 .ped ul{margin:6px 0;padding-inline-start:18px;color:var(--mute);font-size:15px}
@@ -220,7 +220,8 @@ main{max-width:1240px;margin:0 auto;padding:16px}
 <section id="cuaderno" class="hide">
  <div class="fila no-imp" style="justify-content:space-between">
   <span id="cu-fecha" style="font-weight:800;color:var(--mute)"></span>
-  <button id="imprimir" style="background:var(--selva);color:#fff;font-weight:800">Imprimir pedidos del día</button>
+  <span class="fila"><button id="respaldo" style="background:var(--selva2);color:var(--ink);font-weight:800">Descargar respaldo (Excel)</button>
+  <button id="imprimir" style="background:var(--selva);color:#fff;font-weight:800">Imprimir pedidos del día</button></span>
  </div>
  <div id="imp-titulo"></div>
  <div class="hoja" id="cu-hoja-dia">
@@ -310,7 +311,15 @@ const API = {
   },
   async crear(p){
     if (!enLinea){ const n = {...p, id: nuevoId(), estado: 'pendiente', creado: new Date().toISOString()}; memoria.push(n); ls.set('paraiso_pedidos_v1', memoria); return }
-    await rpc('crear_pedido', {p});
+    try { await rpc('crear_pedido', {p}) }
+    catch (err){
+      if (err instanceof ClaveMala) throw err;
+      // sin internet: el pedido queda guardado en este equipo y se envia solo al volver la conexion
+      const cola = ls.get('paraiso_cola', []);
+      cola.push({tmp: 'local-' + nuevoId(), p, creado: new Date().toISOString()});
+      ls.set('paraiso_cola', cola);
+      return 'cola';
+    }
   },
   async cambiar(id, cambios){
     if (!enLinea){ memoria = ls.get('paraiso_pedidos_v1', memoria); const p = memoria.find(x => x.id === id); if (p) Object.assign(p, cambios); ls.set('paraiso_pedidos_v1', memoria); return }
@@ -416,15 +425,16 @@ $('enviar').onclick = async () => {
   $('enviar').disabled = true; $('enviar').textContent = 'Enviando…';
   const items = carrito.map(l => ({n: l.n, p: l.p, c: l.c, nota: l.nota.trim()}));
   try {
-    await API.crear({mesa, mesera: nombre, cliente: $('cliente').value.trim() || null, items, nota: $('nota').value.trim() || null, total: +items.reduce((s, l) => s + l.p * l.c, 0).toFixed(2)});
-    avisar('Pedido de ' + (mesa === 'Para llevar' ? 'para llevar' : 'mesa ' + mesa) + ' enviado a cocina.');
+    const r = await API.crear({mesa, mesera: nombre, cliente: $('cliente').value.trim() || null, items, nota: $('nota').value.trim() || null, total: +items.reduce((s, l) => s + l.p * l.c, 0).toFixed(2)});
+    if (r === 'cola') avisar('Sin internet: el pedido quedó GUARDADO en este celular y se enviará solo. Avise a cocina en persona.', true);
+    else avisar('Pedido de ' + (mesa === 'Para llevar' ? 'para llevar' : 'mesa ' + mesa) + ' enviado a cocina.');
     carrito = []; mesa = ''; $('nota').value = ''; $('cliente').value = '';
     pintarMesas(); pintarCarrito(); await refrescar();
   } catch (err){ avisar('No se pudo enviar. Revise el internet y toque otra vez «Enviar».', true); pintarCarrito() }
 };
 
 function lista(p){ return '<ul>' + p.items.map(l => `<li>${l.c} × ${esc(l.n)}${l.nota ? ' — ' + esc(l.nota) : ''}</li>`).join('') + '</ul>' }
-const ETQ = {pendiente: 'En espera', preparando: 'Preparando', listo: 'LISTO · recoger', entregado: 'Entregado', cancelado: 'Cancelado'};
+const ETQ = {sinenviar: 'Sin enviar (sin internet)', pendiente: 'En espera', preparando: 'Preparando', listo: 'LISTO · recoger', entregado: 'Entregado', cancelado: 'Cancelado'};
 function pintarMis(){
   const nombre = $('nombre').value.trim().toLowerCase();
   const mios = pedidos.filter(p => !nombre || p.mesera.toLowerCase() === nombre)
@@ -512,6 +522,17 @@ function pintarDia(){
   $('cu-fecha').textContent = f.charAt(0).toUpperCase() + f.slice(1);
   $('imp-titulo').textContent = 'El Paraíso · Pedidos del ' + f;
 }
+$('respaldo').onclick = () => {
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const filas = [['Hora','Mesa','Cliente','Mesera','Producto','Cantidad','Precio','Subtotal','Nota','Estado','Total pedido']];
+  [...pedidos].sort((a, b) => new Date(a.creado) - new Date(b.creado)).forEach(p => p.items.forEach((l, i) =>
+    filas.push([hora(p.creado), p.mesa, quien(p), p.mesera, l.n, l.c, String(l.p).replace('.', ','), String((l.c * l.p).toFixed(2)).replace('.', ','), l.nota, ETQ[p.estado] || p.estado, i === 0 ? String(Number(p.total).toFixed(2)).replace('.', ',') : ''])));
+  const csv = '\ufeff' + filas.map(f => f.map(q).join(';')).join('\r\n');
+  const d = new Date(), nom = 'Pedidos_ElParaiso_' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.csv';
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'})); a.download = nom;
+        document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 1000); avisar('Respaldo descargado: ' + nom) }
+  catch (e){ avisar('No se pudo descargar en este equipo. Use «Imprimir» → Guardar como PDF.', true) }
+};
 $('imprimir').onclick = () => {
   pintarDia();
   try { window.print() } catch (e){ avisar('Este equipo no permite imprimir desde aquí. Use el menú del navegador → Imprimir.', true) }
@@ -552,12 +573,37 @@ function avisar(txt, malo){ const a = $('aviso'); a.textContent = txt; a.style.b
 function pintar(){
   if (vista === 'mesera') pintarMis(); else if (vista === 'cocina') pintarCocina(); else if (vista === 'cuaderno') pintarDia(); else pintarResumen();
 }
-let ocupado = false;
+let ocupado = false, sinRed = false;
+function guardarRespaldo(lista){
+  const viejo = ls.get('paraiso_respaldo', []), limite = Date.now() - 3 * 864e5;
+  const m = new Map(viejo.filter(p => new Date(p.creado) > limite).map(p => [p.id, p]));
+  lista.forEach(p => m.set(p.id, p));
+  ls.set('paraiso_respaldo', [...m.values()]);
+}
+const respaldoHoy = () => ls.get('paraiso_respaldo', []).filter(p => esHoy(p.creado));
+const colaComoPedidos = () => ls.get('paraiso_cola', []).map(c => ({...c.p, id: c.tmp, estado: 'sinenviar', creado: c.creado}));
+async function enviarCola(){
+  const cola = ls.get('paraiso_cola', []);
+  for (const c of [...cola]){
+    try { await rpc('crear_pedido', {p: c.p}); ls.set('paraiso_cola', ls.get('paraiso_cola', []).filter(x => x.tmp !== c.tmp));
+          avisar('Se envió a cocina el pedido guardado de ' + (c.p.mesa === 'Para llevar' ? 'para llevar' : 'mesa ' + c.p.mesa)) }
+    catch (err){ if (err instanceof ClaveMala) throw err; break }
+  }
+}
 async function refrescar(){
   if (ocupado) return; ocupado = true;
   try {
     const antes = new Map(pedidos.map(p => [p.id, p.estado]));
-    pedidos = (await API.listar()).map(p => ({...p, items: typeof p.items === 'string' ? JSON.parse(p.items) : (p.items || [])}));
+    if (enLinea) await enviarCola();
+    let lista;
+    try {
+      lista = (await API.listar()).map(p => ({...p, items: typeof p.items === 'string' ? JSON.parse(p.items) : (p.items || [])}));
+      guardarRespaldo(lista); sinRed = false;
+    } catch (err){
+      if (err instanceof ClaveMala || !enLinea) throw err;
+      lista = respaldoHoy(); sinRed = true;              // sin internet: se muestra la copia de este equipo
+    }
+    pedidos = lista.concat(colaComoPedidos());
     if (!primera){
       const nuevos = pedidos.filter(p => p.estado === 'pendiente' && !antes.has(p.id));
       if (nuevos.length && vista === 'cocina'){ pitar(); avisar('Pedido nuevo: ' + nuevos.map(p => p.mesa === 'Para llevar' ? 'para llevar' : 'mesa ' + p.mesa).join(', ')) }
@@ -567,7 +613,10 @@ async function refrescar(){
         try { navigator.vibrate && navigator.vibrate([200, 100, 200]) } catch (e){} }
     }
     primera = false;
-    if (enLinea) $('red').textContent = 'En línea · ' + new Date().toLocaleTimeString('es-EC', {hour: '2-digit', minute: '2-digit'});
+    const nCola = ls.get('paraiso_cola', []).length;
+    if (enLinea) $('red').textContent = sinRed ? 'Sin internet · copia del equipo' + (nCola ? ' · ' + nCola + ' sin enviar' : '')
+      : 'En línea · ' + new Date().toLocaleTimeString('es-EC', {hour: '2-digit', minute: '2-digit'});
+    $('red').style.background = sinRed ? 'var(--rojo)' : '';
     pintar();
   } catch (err){
     if (err instanceof ClaveMala){ ls.set('paraiso_clave', ''); CLAVE = ''; pedirClave('La clave cambió. Escriba la clave nueva.') }
