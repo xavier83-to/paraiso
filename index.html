@@ -436,8 +436,12 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const plata = n => '$ ' + Number(n || 0).toFixed(2).replace('.', ',');
 const ls = {get(k, d){try{const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v)}catch(e){return d}},
             set(k, v){try{localStorage.setItem(k, JSON.stringify(v))}catch(e){}}};
-const hoy = () => {const d = new Date(); return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate()};
-const esHoy = iso => {const d = new Date(iso); return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate() === hoy()};
+// La jornada va de 5:00 a 5:00: lo que se pide despues de medianoche sigue siendo "hoy"
+const HORA_CORTE = 5;
+const diaJ = t => { const d = new Date(+new Date(t) - HORA_CORTE * 36e5); return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate() };
+const hoy = () => diaJ(Date.now());
+const inicioJornada = () => { const d = new Date(Date.now() - HORA_CORTE * 36e5); d.setHours(HORA_CORTE, 0, 0, 0); return d };
+const esHoy = iso => diaJ(iso) === hoy();
 const nuevoId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2));
 
 /* ---------- Almacen: Supabase o modo prueba ---------- */
@@ -491,7 +495,7 @@ const API = {
   async pagos(){
     if (!enLinea) return ls.get('paraiso_pagos_demo', []).filter(x => esHoy(x.creado));
     if (SIN_PAGOS) return [];
-    const desde = new Date(); desde.setHours(0,0,0,0);
+    const desde = inicioJornada();
     try { return await rpc('pagos_desde', {p_desde: desde.toISOString()}) } catch (err){ if (/PGRST202|404/.test(err.message)){ SIN_PAGOS = true; return [] } throw err }
   },
   async foto(id){
@@ -500,7 +504,7 @@ const API = {
   },
   async listar(){
     if (!enLinea){ memoria = ls.get('paraiso_pedidos_v1', memoria); return memoria.filter(p => esHoy(p.creado)) }
-    const desde = new Date(); desde.setHours(0,0,0,0);
+    const desde = inicioJornada();
     return rpc('pedidos_desde', {p_desde: desde.toISOString()});
   },
   async crear(p){
@@ -937,7 +941,7 @@ $('cobro').onclick = async e => {
       <button id="cb-cerrar" class="btn-cobrar" style="margin-top:16px">Listo</button></div>`;
     try { navigator.vibrate && navigator.vibrate(120) } catch (er){}
     await refrescar();
-  } catch (err){ avisar(/FALTA_FOTO/.test(err.message) ? 'Falta la foto de la transferencia.' : 'No se pudo cobrar. Revise el internet.', true); pintarCobro() }
+  } catch (err){ if (/YA_COBRADA/.test(err.message)){ avisar('Esta mesa ya fue cobrada por otra mesera.', true); cerrarCobro(); await refrescar(); return } avisar('No se pudo cobrar. Revise el internet.', true); pintarCobro() }
 };
 $('cuentas').onclick = e => { const b = e.target.closest('button[data-k]'); if (b) abrirCobro(b.dataset.k, b.dataset.f) };
 
@@ -1057,7 +1061,8 @@ function pintar(){
 let ocupado = false, sinRed = false;
 function guardarRespaldo(lista){
   const viejo = ls.get('paraiso_respaldo', []), limite = Date.now() - 3 * 864e5;
-  const m = new Map(viejo.filter(p => new Date(p.creado) > limite).map(p => [p.id, p]));
+  // lo de hoy se toma siempre del servidor (si alli se borro, aqui tambien se borra)
+  const m = new Map(viejo.filter(p => new Date(p.creado) > limite && !esHoy(p.creado)).map(p => [p.id, p]));
   lista.forEach(p => m.set(p.id, p));
   ls.set('paraiso_respaldo', [...m.values()]);
 }
