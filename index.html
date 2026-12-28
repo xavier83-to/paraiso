@@ -42,7 +42,7 @@ main{max-width:1240px;margin:0 auto;padding:16px}
   <button id="v-mesera" aria-pressed="true">Mesera</button>
   <button id="v-cocina" aria-pressed="false">Cocina</button>
   <button id="v-cuaderno" aria-pressed="false">Cuaderno</button>
-  <button id="v-resumen" aria-pressed="false">Resumen</button>
+  <button id="v-resumen" aria-pressed="false">Caja</button>
  </nav>
 </header>
 
@@ -120,7 +120,8 @@ main{max-width:1240px;margin:0 auto;padding:16px}
   </div>
   <div class="lbl">Mesa</div>
   <div class="mesas" id="mesas"></div>
-  <input id="cliente" placeholder="Cliente (opcional): Sr. Manuel, Sra. María…" autocomplete="off" style="width:100%;margin-top:8px">
+  <div id="mesa-info" class="hide" style="margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--mango2);font-weight:700;font-size:14px"></div>
+  <input id="cliente" placeholder="Cliente (opcional)" autocomplete="off" style="width:100%;margin-top:8px">
   <div class="lbl">Carta</div>
   <div class="cats" id="cats"></div>
   <input id="buscar" type="search" placeholder="Buscar plato o bebida…" autocomplete="off">
@@ -130,11 +131,11 @@ main{max-width:1240px;margin:0 auto;padding:16px}
   <div class="panel" id="carrito">
    <h2 id="c-titulo">Pedido</h2>
    <div id="lineas"><p class="vacio">Elija la mesa y toque los platos para agregarlos.</p></div>
-   <input id="nota" placeholder="Nota para cocina (opcional)" autocomplete="off" style="width:100%;margin-top:10px">
+   <input id="nota" placeholder="Nota para cocina" autocomplete="off" style="width:100%;margin-top:10px">
    <div class="total"><span>Total</span><span id="total">$ 0,00</span></div>
    <button class="grande" id="enviar" disabled>Enviar a cocina</button>
   </div>
-  <div class="panel" id="mis"><h2>Mis pedidos de hoy</h2><div id="mis-lista"></div></div>
+  <div class="panel" id="mis"><h2>Mis pedidos</h2><div id="mis-lista"></div></div>
  </div>
 </section>
 
@@ -153,7 +154,7 @@ main{max-width:1240px;margin:0 auto;padding:16px}
 .tk{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px;border-top:8px solid var(--mango)}
 .tk.prep{border-top-color:#e9b308}
 .tk .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
-.tk h3{font-size:34px}.tk .meta{color:var(--mute);font-weight:700;font-size:14px}
+.tk h3{font-size:34px}.adic{display:inline-block;vertical-align:middle;font:800 14px Nunito;background:#c026d3;color:#fff;border-radius:99px;padding:3px 10px;margin-left:6px}.tk .meta{color:var(--mute);font-weight:700;font-size:14px}
 .tk .min{font:700 20px Fredoka}.tk .min.tarde{color:var(--rojo)}
 .tk ul{list-style:none;margin:10px 0;padding:0}
 .tk li{font-size:20px;font-weight:700;padding:6px 0;border-bottom:1px dashed var(--line)}
@@ -165,7 +166,7 @@ main{max-width:1240px;margin:0 auto;padding:16px}
 #sonido{background:var(--selva2);color:var(--ink);font-weight:800;margin-bottom:12px}
 </style>
 <section id="cocina" class="hide">
- <button id="sonido">Activar sonido de pedidos nuevos</button>
+ <button id="sonido">Activar sonido</button>
  <div class="col2">
   <div><div class="colh"><h2>Nuevos</h2><span class="cuenta" id="n-nuevos">0</span></div><div id="nuevos"></div></div>
   <div><div class="colh"><h2>En preparación</h2><span class="cuenta" id="n-prep">0</span></div><div id="prep"></div></div>
@@ -249,14 +250,59 @@ th{font-size:13px;color:var(--mute)}td.num{text-align:end;font-weight:800;white-
 .barra span{font-size:14px;font-weight:700;flex:0 0 46%}
 </style>
 <section id="resumen" class="hide">
- <h2>Ventas de hoy</h2>
+ <h2>Caja de hoy</h2>
  <div class="kpis">
-  <div class="kpi"><b id="k-total">$ 0</b><span>Vendido (entregados)</span></div>
+  <div class="kpi"><b id="k-total">$ 0</b><span>Cobrado</span></div>
+  <div class="kpi"><b id="k-porcobrar" style="color:var(--c-falta,#d62f2f)">$ 0</b><span>Por cobrar</span></div>
   <div class="kpi"><b id="k-ped">0</b><span>Pedidos</span></div>
-  <div class="kpi"><b id="k-abiertos">0</b><span>En curso</span></div>
-  <div class="kpi"><b id="k-tiempo">–</b><span>Minutos promedio en cocina</span></div>
+  <div class="kpi"><b id="k-tiempo">–</b><span>Min. promedio en cocina</span></div>
  </div>
- <div class="panel" style="margin-bottom:16px"><h3 style="font-size:20px;margin-bottom:8px">Lo más pedido</h3><div id="top"></div></div>
+ <style>
+ .cuentas{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));margin-bottom:16px}
+ .cta{background:var(--card);border:1px solid var(--line);border-top:6px solid var(--mango);border-radius:14px;padding:12px}
+ .cta h3{font-size:22px}.cta .tot{font:700 26px Fredoka;margin:6px 0}
+ .cta ul{margin:6px 0;padding-inline-start:18px;font-size:14px;color:var(--mute)}
+ .cta .falta{color:#d62f2f;font-weight:800;font-size:13px}
+ .pagos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .pagos button{min-height:44px;font-weight:800;font-size:13px;padding:0 4px;background:var(--selva);color:#fff}
+ .pagos button.conf{background:#16a34a}
+ details.carta summary{cursor:pointer;font:700 20px Fredoka;padding:6px 0;min-height:44px;display:flex;align-items:center}
+ .prow{display:grid;grid-template-columns:minmax(0,1fr) 6.5em 7.5em;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+ .prow input{min-height:38px;width:100%;text-align:end}
+ .prow button{min-height:38px;font-weight:800;font-size:13px;padding:0 6px}
+ .b-disp{background:#dcfce7;color:#14532d}.b-agot{background:#d62f2f;color:#fff}
+ .prow.off .n{text-decoration:line-through;color:var(--mute)}
+ @media(max-width:600px){.prow{grid-template-columns:minmax(0,1fr) 5.5em 6.5em;font-size:14px}}
+ </style>
+ <h3 style="font-size:22px;margin-bottom:8px">Mesas por cobrar</h3>
+ <div class="cuentas" id="cuentas"></div>
+ <style>
+ :root{--c-falta:#d62f2f;--c-proc:#c026d3;--c-ok:#16a34a}
+ .est3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}
+ .est3 div{border-radius:14px;padding:10px 12px;color:#fff}
+ .est3 b{display:block;font:700 30px Fredoka;line-height:1.1}.est3 span{font-weight:800;font-size:14px}.est3 small{display:block;font-size:13px;opacity:.9}
+ .apil{display:flex;height:18px;border-radius:9px;overflow:hidden;background:var(--line);margin-bottom:12px}
+ .apil i{display:block;height:100%}
+ .lped{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 10px;border-radius:12px;margin-bottom:6px;border-left:8px solid;background:var(--bg)}
+ .lped b{font-weight:800}.lped p{margin:0;color:var(--mute);font-size:14px;line-height:1.3}.lped .v{font-weight:800;white-space:nowrap}
+ .lped .tag{font-size:12px;font-weight:800;color:#fff;border-radius:99px;padding:2px 8px;white-space:nowrap}
+ @media(max-width:600px){.est3 b{font-size:22px}.est3 span{font-size:12px}.lped{grid-template-columns:minmax(0,1fr) auto}.lped .tag{grid-column:1/-1;justify-self:start}}
+ </style>
+ <div class="panel" style="margin-bottom:16px">
+  <h3 style="font-size:20px;margin-bottom:10px">Estado de los pedidos</h3>
+  <div class="est3">
+   <div style="background:var(--c-falta)"><span>Falta entregar</span><b id="e-falta">0</b><small id="e-falta-v"></small></div>
+   <div style="background:var(--c-proc)"><span>En preparación</span><b id="e-proc">0</b><small id="e-proc-v"></small></div>
+   <div style="background:var(--c-ok)"><span>Entregado</span><b id="e-ok">0</b><small id="e-ok-v"></small></div>
+  </div>
+  <div class="apil" id="apil"></div>
+  <div id="top"></div>
+ </div>
+ <details class="panel carta" id="carta-adm" style="margin-bottom:16px">
+  <summary>Carta: agotados y precios</summary>
+  <p style="margin:4px 0 8px;color:var(--mute);font-size:14px">«Agotado» quita el plato de la carta solo por hoy: mañana vuelve solo. Cambie el precio y toque fuera del cuadro para guardar.</p>
+  <div id="carta-lista"></div>
+ </details>
  <div class="scroll"><table class="stack"><thead><tr><th>Hora</th><th>Mesa</th><th>Mesera</th><th>Pedido</th><th>Estado</th><th>Total</th><th></th></tr></thead><tbody id="tabla"></tbody></table></div>
 </section>
 </main>
@@ -301,8 +347,22 @@ async function rpc(fn, args){
 const API = {
   async verificar(c){ CLAVE = c; return await rpc('verificar_clave', {}) === true },
   async menu(){
-    if (!enLinea) return MENU_BASE;
-    return (await rpc('menu_paraiso', {})).map(x => ({cat: x.categoria, n: x.nombre, p: Number(x.precio)}));
+    return (await API.cartaTodo()).filter(x => x.activo);
+  },
+  async cartaTodo(){
+    if (!enLinea){ const o = ls.get('paraiso_carta_demo', {}); return MENU_BASE.map((x, i) => ({id: i + 1, ...x, p: o[i + 1]?.p ?? x.p, activo: !(o[i + 1] && o[i + 1].activo === false && o[i + 1].dia === hoy())})) }
+    let r;
+    try { r = await rpc('carta_todo', {}) } catch (err){ if (err instanceof ClaveMala) throw err; r = (await rpc('menu_paraiso', {})) }
+    return r.map(x => ({id: x.id, cat: x.categoria, n: x.nombre, p: Number(x.precio), activo: x.activo !== false}));
+  },
+  async productoCambiar(id, precio, activo){
+    if (!enLinea){ const o = ls.get('paraiso_carta_demo', {}); o[id] = {p: precio, activo, dia: hoy()}; ls.set('paraiso_carta_demo', o); return }
+    await rpc('producto_cambiar', {p_id: id, p_precio: precio, p_activo: activo});
+  },
+  async cobrar(ids, pago){
+    const ahora = new Date().toISOString();
+    if (!enLinea){ memoria = ls.get('paraiso_pedidos_v1', memoria); memoria.forEach(p => { if (ids.includes(p.id) && !p.pagado_at){ p.pagado_at = ahora; p.pago = pago } }); ls.set('paraiso_pedidos_v1', memoria); return }
+    await rpc('cobrar_pedidos', {p_ids: ids, p_pago: pago});
   },
   async listar(){
     if (!enLinea){ memoria = ls.get('paraiso_pedidos_v1', memoria); return memoria.filter(p => esHoy(p.creado)) }
@@ -393,10 +453,13 @@ $('productos').onclick = e => {
 
 function pintarCarrito(){
   $('c-titulo').textContent = mesa ? (mesa === 'Para llevar' ? 'Pedido para llevar' : 'Pedido · Mesa ' + mesa) : 'Pedido';
+  const abierta = mesa && mesa !== 'Para llevar' ? abiertos().filter(p => p.mesa === mesa) : [];
+  $('mesa-info').classList.toggle('hide', !abierta.length);
+  if (abierta.length) $('mesa-info').textContent = 'Mesa ' + mesa + ' ya tiene cuenta abierta: ' + plata(abierta.reduce((s, p) => s + Number(p.total), 0)) + '. Lo nuevo se suma a su cuenta.';
   $('lineas').innerHTML = carrito.length ? carrito.map((l, i) => `<div class="linea">
       <div class="n">${esc(l.n)}<br><small style="color:var(--mute)">${plata(l.p)} c/u</small></div><div class="pr">${plata(l.p * l.c)}</div>
       <div class="cant"><button data-a="menos" data-i="${i}" aria-label="Quitar uno">−</button><b>${l.c}</b><button data-a="mas" data-i="${i}" aria-label="Agregar uno">+</button></div><div></div>
-      <input data-i="${i}" value="${esc(l.nota)}" placeholder="Nota: sin cebolla, bien cocido…" aria-label="Nota de ${esc(l.n)}" autocomplete="off">
+      <input data-i="${i}" value="${esc(l.nota)}" placeholder="Nota (sin cebolla…)" aria-label="Nota de ${esc(l.n)}" autocomplete="off">
     </div>`).join('') : '<p class="vacio">Elija la mesa y toque los platos para agregarlos.</p>';
   const t = carrito.reduce((s, l) => s + l.p * l.c, 0);
   $('total').textContent = plata(t);
@@ -434,7 +497,7 @@ $('enviar').onclick = async () => {
 };
 
 function lista(p){ return '<ul>' + p.items.map(l => `<li>${l.c} × ${esc(l.n)}${l.nota ? ' — ' + esc(l.nota) : ''}</li>`).join('') + '</ul>' }
-const ETQ = {sinenviar: 'Sin enviar (sin internet)', pendiente: 'En espera', preparando: 'Preparando', listo: 'LISTO · recoger', entregado: 'Entregado', cancelado: 'Cancelado'};
+const ETQ = {sinenviar: 'Sin enviar', pendiente: 'En espera', preparando: 'Preparando', listo: 'LISTO', entregado: 'Entregado', cancelado: 'Cancelado'};
 function pintarMis(){
   const nombre = $('nombre').value.trim().toLowerCase();
   const mios = pedidos.filter(p => !nombre || p.mesera.toLowerCase() === nombre)
@@ -442,7 +505,7 @@ function pintarMis(){
   $('mis-lista').innerHTML = mios.length ? mios.map(p => `<div class="ped ${p.estado}">
       <div class="top"><h3>${p.mesa === 'Para llevar' ? 'Para llevar' : 'Mesa ' + esc(p.mesa)}${quien(p) ? ' · ' + esc(quien(p)) : ''}</h3><span class="est e-${p.estado}">${ETQ[p.estado] || esc(p.estado)}</span></div>
       ${lista(p)}<small style="color:var(--mute)">${hora(p.creado)} · ${plata(p.total)}</small>
-      ${p.estado === 'listo' ? `<button class="btn-ok" data-id="${esc(p.id)}">Entregado en la mesa</button>` : ''}
+      ${p.estado === 'listo' ? `<button class="btn-ok" data-id="${esc(p.id)}">Entregado</button>` : ''}
     </div>`).join('') : '<p class="vacio">Todavía no hay pedidos.</p>';
 }
 $('mis-lista').onclick = async e => {
@@ -456,15 +519,17 @@ $('mis-lista').onclick = async e => {
 const quien = p => p.cliente || (/^Cliente: ([^·]+)/.exec(p.nota || '')?.[1]?.trim()) || '';
 const hora = iso => new Date(iso).toLocaleTimeString('es-EC', {hour: '2-digit', minute: '2-digit'});
 const minutos = iso => Math.max(0, Math.floor((Date.now() - new Date(iso)) / 60000));
+// Adicional: la misma mesa ya tenia un pedido antes, todavia sin cobrar
+const esAdicional = p => p.mesa !== 'Para llevar' && pedidos.some(o => o.id !== p.id && o.mesa === p.mesa && !o.pagado_at && o.estado !== 'cancelado' && new Date(o.creado) < new Date(p.creado));
 function ticket(p, prep){
   const m = minutos(p.creado);
   return `<div class="tk ${prep ? 'prep' : ''}">
-    <div class="top"><h3>${p.mesa === 'Para llevar' ? 'Para llevar' : 'Mesa ' + esc(p.mesa)}</h3><span class="min ${m >= MIN_TARDE ? 'tarde' : ''}">${m} min</span></div>
+    <div class="top"><h3>${p.mesa === 'Para llevar' ? 'Para llevar' : 'Mesa ' + esc(p.mesa)}${esAdicional(p) ? ' <span class="adic">+ Adicional</span>' : ''}</h3><span class="min ${m >= MIN_TARDE ? 'tarde' : ''}">${m} min</span></div>
     <div class="meta">${quien(p) ? '<b>' + esc(quien(p)) + '</b> · ' : ''}${esc(p.mesera)} · pedido a las ${hora(p.creado)}</div>
     <ul>${p.items.map(l => `<li><b>${l.c}×</b>${esc(l.n)}${l.nota ? `<em>${esc(l.nota)}</em>` : ''}</li>`).join('')}</ul>
     ${p.nota ? `<div class="nota">${esc(p.nota)}</div>` : ''}
-    ${prep ? `<button class="b-listo" data-id="${esc(p.id)}" data-a="listo">✓ Listo · avisar a la mesera</button>`
-           : `<button class="b-empezar" data-id="${esc(p.id)}" data-a="preparando">Empezar a preparar</button>`}
+    ${prep ? `<button class="b-listo" data-id="${esc(p.id)}" data-a="listo">✓ Listo</button>`
+           : `<button class="b-empezar" data-id="${esc(p.id)}" data-a="preparando">Empezar</button>`}
   </div>`;
 }
 function pintarCocina(){
@@ -509,7 +574,7 @@ function pintarDia(){
       const m = p.mesa === 'Para llevar' ? 'Llevar' : 'Mesa ' + esc(p.mesa);
       return `<li class="${p.estado === 'entregado' ? 'x' : ''}">
         <span class="q">${esc(quien(p)) || m}<small>${quien(p) ? m + ' · ' : ''}${hora(p.creado)}</small></span>
-        <span class="it">${p.items.map(l => l.c + ' ' + esc(l.n)).join(', ')}<small>${ETQ[p.estado] || esc(p.estado)} · ${esc(p.mesera)}</small></span>
+        <span class="it">${p.items.map(l => l.c + ' ' + esc(l.n)).join(', ')}<small>${ETQ[p.estado] || esc(p.estado)}${p.pagado_at ? ' · Pagado (' + esc(p.pago || '') + ')' : ''} · ${esc(p.mesera)}</small></span>
         <span class="v">${plata(p.total)}</span></li>`;
     }).join('') + `<li class="tot"><span>Total del día</span><span></span><span class="v">${plata(tot)}</span></li>`
     : '<li><small>Todavía no hay pedidos.</small></li>';
@@ -538,22 +603,104 @@ $('imprimir').onclick = () => {
   try { window.print() } catch (e){ avisar('Este equipo no permite imprimir desde aquí. Use el menú del navegador → Imprimir.', true) }
 };
 const catDe = n => (MENU.find(x => x.n === n) || {}).cat || '';
+/* ---------- Caja: cuentas por mesa ---------- */
+const abiertos = () => pedidos.filter(p => !p.pagado_at && p.estado !== 'cancelado' && p.estado !== 'sinenviar');
+function cuentas(){
+  const m = new Map();
+  abiertos().forEach(p => { const k = p.mesa === 'Para llevar' ? 'L-' + p.id : p.mesa; if (!m.has(k)) m.set(k, []); m.get(k).push(p) });
+  return [...m.entries()].map(([k, ps]) => ({k, mesa: ps[0].mesa, ps, total: ps.reduce((s, p) => s + Number(p.total), 0)}))
+    .sort((a, b) => (+a.mesa || 99) - (+b.mesa || 99));
+}
+function pintarCuentas(){
+  const cs = cuentas();
+  $('cuentas').innerHTML = cs.length ? cs.map(c => {
+    const items = {}; c.ps.forEach(p => p.items.forEach(l => items[l.n] = (items[l.n] || 0) + l.c));
+    const clientes = [...new Set(c.ps.map(quien).filter(Boolean))].join(', ');
+    const faltan = c.ps.filter(p => p.estado !== 'entregado').length;
+    return `<div class="cta"><h3>${c.mesa === 'Para llevar' ? 'Para llevar' : 'Mesa ' + esc(c.mesa)}${clientes ? ' · ' + esc(clientes) : ''}</h3>
+      <ul>${Object.entries(items).map(([n, q]) => `<li>${q} × ${esc(n)}</li>`).join('')}</ul>
+      ${faltan ? `<div class="falta">Faltan ${faltan} pedido(s) por entregar</div>` : ''}
+      <div class="tot">${plata(c.total)}</div>
+      <div class="pagos">${['Efectivo','Transferencia','Tarjeta'].map(f => `<button data-k="${esc(c.k)}" data-f="${f}">${f}</button>`).join('')}</div></div>`;
+  }).join('') : '<p class="vacio">No hay mesas por cobrar.</p>';
+}
+let porCobrar = '';
+$('cuentas').onclick = async e => {
+  const b = e.target.closest('button[data-k]'); if (!b) return;
+  const c = cuentas().find(x => x.k === b.dataset.k); if (!c) return;
+  const clave = b.dataset.k + '|' + b.dataset.f;
+  if (porCobrar !== clave){ porCobrar = clave; pintarCuentas();
+    const nb = [...$('cuentas').querySelectorAll('button')].find(x => x.dataset.k === b.dataset.k && x.dataset.f === b.dataset.f);
+    if (nb){ nb.classList.add('conf'); nb.textContent = '¿Cobrar? Toque otra vez' } return }
+  porCobrar = ''; b.disabled = true;
+  try { await API.cobrar(c.ps.map(p => p.id), b.dataset.f); avisar((c.mesa === 'Para llevar' ? 'Para llevar' : 'Mesa ' + c.mesa) + ' cobrada: ' + plata(c.total) + ' en ' + b.dataset.f.toLowerCase()); await refrescar() }
+  catch (err){ avisar('No se pudo cobrar. Revise el internet.', true); b.disabled = false }
+};
+
+/* ---------- Caja: carta (agotados y precios) ---------- */
+let CARTA = [];
+async function cargarCarta(){
+  try { CARTA = await API.cartaTodo() } catch (err){ $('carta-lista').innerHTML = '<p class="vacio">No se pudo cargar la carta.</p>'; return }
+  let html = '', ult = '';
+  CARTA.forEach(x => {
+    if (x.cat !== ult){ html += `<h3 style="font-size:17px;margin:12px 0 2px;color:var(--mango)">${esc(x.cat)}</h3>`; ult = x.cat }
+    html += `<div class="prow ${x.activo ? '' : 'off'}"><span class="n">${esc(x.n)}</span>
+      <input type="number" step="0.25" min="0" inputmode="decimal" value="${x.p.toFixed(2)}" data-id="${x.id}" aria-label="Precio de ${esc(x.n)}">
+      <button data-id="${x.id}" class="${x.activo ? 'b-disp' : 'b-agot'}">${x.activo ? 'Disponible' : 'Agotado'}</button></div>`;
+  });
+  $('carta-lista').innerHTML = html;
+}
+$('carta-adm').addEventListener('toggle', () => { if ($('carta-adm').open) cargarCarta() });
+async function guardarProducto(id, precio, activo){
+  try { await API.productoCambiar(id, precio, activo); await recargarMenu(); return true }
+  catch (err){ avisar('No se pudo guardar. Revise el internet.', true); return false }
+}
+$('carta-lista').onclick = async e => {
+  const b = e.target.closest('button[data-id]'); if (!b) return;
+  const x = CARTA.find(y => String(y.id) === b.dataset.id); if (!x) return;
+  b.disabled = true;
+  if (await guardarProducto(x.id, x.p, !x.activo)){ avisar(x.n + (x.activo ? ' marcado AGOTADO' : ' disponible otra vez')); await cargarCarta() }
+  b.disabled = false;
+};
+$('carta-lista').onchange = async e => {
+  if (!e.target.matches('input[data-id]')) return;
+  const x = CARTA.find(y => String(y.id) === e.target.dataset.id); if (!x) return;
+  const v = Math.round(parseFloat(String(e.target.value).replace(',', '.')) * 100) / 100;
+  if (!(v >= 0)){ e.target.value = x.p.toFixed(2); return }
+  if (await guardarProducto(x.id, v, x.activo)){ x.p = v; e.target.value = v.toFixed(2); avisar('Precio guardado: ' + x.n + ' ' + plata(v)) }
+};
+async function recargarMenu(){
+  try { const m = await API.menu(); if (JSON.stringify(m) !== JSON.stringify(MENU)){ MENU = m; pintarCats(); pintarProductos() } } catch (err){}
+}
+
 /* ---------- Resumen ---------- */
 function pintarResumen(){
-  const ok = pedidos.filter(p => p.estado === 'entregado');
-  $('k-total').textContent = plata(ok.reduce((s, p) => s + Number(p.total), 0));
-  $('k-ped').textContent = pedidos.filter(p => p.estado !== 'cancelado').length;
-  $('k-abiertos').textContent = pedidos.filter(p => ['pendiente','preparando','listo'].includes(p.estado)).length;
+  $('k-total').textContent = plata(pedidos.filter(p => p.pagado_at).reduce((s, p) => s + Number(p.total), 0));
+  $('k-porcobrar').textContent = plata(abiertos().reduce((s, p) => s + Number(p.total), 0));
+  $('k-ped').textContent = pedidos.filter(p => p.estado !== 'cancelado' && p.estado !== 'sinenviar').length;
+  pintarCuentas();
   const t = pedidos.filter(p => p.listo_at).map(p => (new Date(p.listo_at) - new Date(p.creado)) / 60000);
   $('k-tiempo').textContent = t.length ? Math.round(t.reduce((a, b) => a + b, 0) / t.length) : '–';
-  const cuenta = {};
-  pedidos.filter(p => p.estado !== 'cancelado').forEach(p => p.items.forEach(l => cuenta[l.n] = (cuenta[l.n] || 0) + l.c));
-  const top = Object.entries(cuenta).sort((a, b) => b[1] - a[1]).slice(0, 6), max = top[0]?.[1] || 1;
-  $('top').innerHTML = top.length ? top.map(([n, c]) => `<div class="barra"><span>${esc(n)}</span><i style="width:${Math.max(4, c / max * 50)}%"></i><b>${c}</b></div>`).join('') : '<p class="vacio">Todavía no hay pedidos.</p>';
+  // Rojo: falta entregar (nuevo, sin enviar o listo esperando) · Magenta: en preparacion · Verde: entregado
+  const grupo = p => p.estado === 'entregado' ? 'ok' : p.estado === 'preparando' ? 'proc' : 'falta';
+  const COL = {falta: 'var(--c-falta)', proc: 'var(--c-proc)', ok: 'var(--c-ok)'};
+  const vivos = pedidos.filter(p => p.estado !== 'cancelado');
+  const g = {falta: [], proc: [], ok: []}; vivos.forEach(p => g[grupo(p)].push(p));
+  for (const k of ['falta','proc','ok']){
+    $('e-' + k).textContent = g[k].length;
+    $('e-' + k + '-v').textContent = plata(g[k].reduce((s, p) => s + Number(p.total), 0));
+  }
+  $('apil').innerHTML = vivos.length ? ['falta','proc','ok'].map(k => `<i style="width:${g[k].length / vivos.length * 100}%;background:${COL[k]}"></i>`).join('') : '';
+  const orden = {falta: 0, proc: 1, ok: 2};
+  $('top').innerHTML = vivos.length ? [...vivos].sort((a, b) => orden[grupo(a)] - orden[grupo(b)] || new Date(a.creado) - new Date(b.creado)).map(p => `<div class="lped" style="border-color:${COL[grupo(p)]}">
+      <span class="tag" style="background:${COL[grupo(p)]}">${ETQ[p.estado] || esc(p.estado)}</span>
+      <div><b>${p.mesa === 'Para llevar' ? 'Llevar' : 'Mesa ' + esc(p.mesa)}${quien(p) ? ' · ' + esc(quien(p)) : ''}</b> <span style="color:var(--mute);font-size:13px">${hora(p.creado)} · ${esc(p.mesera)}</span>
+      <p>${p.items.map(l => l.c + '× ' + esc(l.n)).join(', ')}</p></div><span class="v">${plata(p.total)}</span></div>`).join('')
+    : '<p class="vacio">Todavía no hay pedidos.</p>';
   $('tabla').innerHTML = [...pedidos].sort((a, b) => new Date(b.creado) - new Date(a.creado)).map(p => `<tr>
     <td>${hora(p.creado)}</td><td>${esc(p.mesa)}</td><td>${esc(p.mesera)}</td>
     <td>${p.items.map(l => l.c + '× ' + esc(l.n)).join('<br>')}</td>
-    <td><span class="est e-${p.estado}">${ETQ[p.estado] || esc(p.estado)}</span></td><td class="num">${plata(p.total)}</td>
+    <td><span class="est" style="color:#fff;background:${p.estado === 'cancelado' ? 'var(--mute)' : COL[grupo(p)]}">${ETQ[p.estado] || esc(p.estado)}</span></td><td class="num">${plata(p.total)}</td>
     <td>${['pendiente','preparando'].includes(p.estado) ? `<button class="b-cancel" data-id="${esc(p.id)}">Anular</button>` : ''}</td></tr>`).join('')
     || '<tr><td colspan="7" class="vacio">Sin pedidos hoy.</td></tr>';
 }
@@ -639,6 +786,7 @@ async function arrancar(){
   await refrescar();
   setInterval(refrescar, enLinea ? 4000 : 2000);
   setInterval(() => { if (vista === 'cocina') pintarCocina() }, 30000);
+  setInterval(recargarMenu, 60000);
 }
 if (enLinea && !CLAVE) pedirClave(); else arrancar();
 }
