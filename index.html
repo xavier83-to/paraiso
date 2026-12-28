@@ -40,6 +40,7 @@ main{max-width:1240px;margin:0 auto;padding:16px}
  <button id="salir" class="hide" title="Cerrar la sesión en este equipo">Salir</button>
  <nav>
   <button id="v-mesera" aria-pressed="true">Mesera</button>
+  <button id="v-entregas" aria-pressed="false">Entregas <span id="n-ent-tab" class="tabn hide">0</span></button>
   <button id="v-cocina" aria-pressed="false">Cocina</button>
   <button id="v-cuaderno" aria-pressed="false">Cuaderno</button>
   <button id="v-resumen" aria-pressed="false">Caja</button>
@@ -71,8 +72,9 @@ main{max-width:1240px;margin:0 auto;padding:16px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
 .fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .lbl{font-weight:800;font-size:14px;color:var(--mute);margin:10px 0 6px}
-.mesas{display:flex;gap:6px;flex-wrap:wrap}
-.mesas button{min-width:48px;background:var(--selva2);color:var(--ink);font-weight:800;padding:0 10px}
+.mesas{display:grid;gap:5px;grid-template-columns:repeat(10,minmax(0,1fr))}
+.mesas button.ocup{background:#fde68a;color:#1c1300}.mesas button.llevar{grid-column:span 2}
+.mesas button{min-width:0;background:var(--selva2);color:var(--ink);font-weight:800;padding:0 10px}
 .mesas button[aria-pressed=true]{background:var(--selva);color:#fff}
 .cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
 .cats button{flex:none;background:var(--mango2);color:var(--ink);font-weight:800}
@@ -184,6 +186,38 @@ main{max-width:1240px;margin:0 auto;padding:16px}
 .b-empezar{background:#e9b308;color:#2b2000}.b-listo{background:var(--verde);color:#fff}
 #sonido{background:var(--selva2);color:var(--ink);font-weight:800;margin-bottom:12px}
 </style>
+<!-- ===================== ENTREGAS (hoja de la mesera) ===================== -->
+<style>
+.tabn{display:inline-block;background:#d62f2f;color:#fff;border-radius:9px;padding:0 7px;font-size:13px;margin-inline-start:4px}
+.ent-quien{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-weight:700}
+.ent-quien b{background:var(--mango);color:#1c1300;border-radius:10px;padding:4px 12px}
+.colh.g1 h2{color:#16a34a}.colh.g2 h2{color:#c026d3}.colh.g3 h2{color:var(--mute)}
+.ec{border:2px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px;background:var(--card)}
+.ec.listo{border-color:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.18)}
+.ec .top{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.ec h3{font-size:21px;margin:0}.ec small{color:var(--mute)}
+.vf{list-style:none;margin:8px 0;padding:0}
+.vf li{display:flex;align-items:center;gap:10px;min-height:46px;padding:6px 10px;border:1px solid var(--line);border-radius:12px;margin-bottom:6px;cursor:pointer;font-weight:700;user-select:none}
+.vf li .bx{flex:0 0 28px;height:28px;border-radius:8px;border:2px solid #16a34a;display:grid;place-items:center;font-size:18px;color:#fff}
+.vf li.si{background:rgba(22,163,74,.12)}.vf li.si .bx{background:#16a34a}
+.vf li.coc{cursor:default;opacity:.6;font-weight:600}.vf li.coc .bx{border-color:#c026d3;font-size:13px}
+.vf li em{display:block;font-style:normal;color:#d62f2f;font-size:13px}
+.b-ent{width:100%;min-height:54px;font-size:17px;font-weight:800;background:#16a34a;color:#fff}
+.b-ent:disabled{background:#9ca3af}
+.tag-p{background:#c026d3;color:#fff;border-radius:9px;padding:2px 9px;font-size:12px;font-weight:800}
+.mini-res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mini-res button{min-height:64px;border-radius:14px;color:#fff;font-weight:800;font-size:13px;line-height:1.2}
+.mini-res b{display:block;font:700 26px Fredoka}
+</style>
+<section id="entregas" class="hide">
+ <div class="ent-quien">Hoja de entrega de <b id="ent-yo">—</b> <small style="color:var(--mute);font-weight:600">(para cambiar, toque su número en «Mesera»)</small></div>
+ <div class="col2">
+  <div><div class="colh g1"><h2>🔔 Por entregar</h2><span class="cuenta" id="n-e1">0</span></div><div id="e-por"></div></div>
+  <div><div class="colh g2"><h2>🍳 En cocina</h2><span class="cuenta" id="n-e2">0</span></div><div id="e-coc"></div></div>
+  <div><div class="colh g3"><h2>✓ Entregados</h2><span class="cuenta" id="n-e3">0</span></div><div id="e-ent"></div></div>
+ </div>
+</section>
+
 <section id="cocina" class="hide">
  <button id="sonido">Activar sonido</button>
  <div class="col2">
@@ -223,7 +257,7 @@ main{max-width:1240px;margin:0 auto;padding:16px}
  @page{size:A4;margin:14mm}
  :root{color-scheme:light}
  body{background:#fff!important;color:#000!important;font-size:12pt}
- header,nav,.no-imp,#aviso,#irpedido,#mesera,#cocina,#resumen{display:none!important}
+ header,nav,.no-imp,#aviso,#irpedido,#mesera,#entregas,#cocina,#resumen{display:none!important}
  #cuaderno{display:block!important;padding:0!important}
  .hoja{background:#fff!important;border:0!important;box-shadow:none!important;padding:0!important;font-size:12pt;line-height:1.35}
  .hoja::before{display:none}
@@ -369,7 +403,7 @@ th{font-size:13px;color:var(--mute)}td.num{text-align:end;font-weight:800;white-
 </style>
 <div id="cobro" class="hide" role="dialog" aria-modal="true"><div class="cb" id="cb-cuerpo"></div></div>
 <div id="verfoto" class="hide" role="dialog" aria-modal="true"><div class="cb"><h3 id="vf-t">Comprobante</h3><div id="vf-img"></div><button id="vf-cerrar" class="btn-cobrar">Cerrar</button></div></div>
-<div id="llamado" class="hide" role="alert"><h3 id="ll-t"></h3><p id="ll-p"></p><button id="ll-ok">Voy a entregar</button></div>
+<div id="llamado" class="hide" role="alert"><h3 id="ll-t"></h3><p id="ll-p"></p><button id="ll-ok">Ver qué llevar</button></div>
 <div id="aviso" class="hide" role="status"></div>
 
 <script>
@@ -380,11 +414,11 @@ th{font-size:13px;color:var(--mute)}td.num{text-align:end;font-weight:800;white-
    (sb_publishable_...) de Supabase. Nunca ponga la clave secreta en esta pagina. */
 const SUPABASE_URL = "https://xcsrseajipzcqdmzkqig.supabase.co";
 const SUPABASE_KEY = "sb_publishable_MXDEKI4hA6blyYrGS2tqLg_8qU5cdgv";
-const MESAS = 15;              // numero de mesas del local
+const MESAS = 50;              // numero de mesas del local
 const MIN_TARDE = 20;          // minutos: en cocina el reloj se pone rojo
 const MENU_BASE = [{"cat": "Ceviches", "n": "Ceviche blanco de camarón", "p": 9}, {"cat": "Ceviches", "n": "Ceviche blanco de pescado", "p": 9}, {"cat": "Ceviches", "n": "Ceviche El Paraíso (doble)", "p": 14}, {"cat": "Ceviches", "n": "Ceviche mixto", "p": 12}, {"cat": "Ceviches", "n": "Trilogía de mariscos", "p": 15}, {"cat": "Ceviches", "n": "Ceviche de concha", "p": 10}, {"cat": "Ceviches", "n": "Sopa de mariscos", "p": 12}, {"cat": "Ceviches", "n": "Conchas asadas", "p": 12}, {"cat": "Ceviches", "n": "Dúo de Fuego y Mar", "p": 20}, {"cat": "Camarones", "n": "Camarones al ajillo", "p": 9}, {"cat": "Camarones", "n": "Camarones apanados", "p": 9}, {"cat": "Camarones", "n": "Arroz con camarón", "p": 9}, {"cat": "Camarones", "n": "Arroz marinero", "p": 12}, {"cat": "Camarones", "n": "Tilapia frita", "p": 9}, {"cat": "Camarones", "n": "Tilapia en salsa de camarones", "p": 13}, {"cat": "Picaditas", "n": "Alitas en salsa BBQ", "p": 5}, {"cat": "Picaditas", "n": "Picadita pequeña", "p": 6}, {"cat": "Picaditas", "n": "Picadita mediana", "p": 15}, {"cat": "Picaditas", "n": "Picadita Mar y Tierra", "p": 25}, {"cat": "Carnes grill", "n": "Filete de pollo", "p": 7.5}, {"cat": "Carnes grill", "n": "Chuleta de chancho", "p": 8}, {"cat": "Carnes grill", "n": "Costilla de chancho", "p": 10}, {"cat": "Carnes grill", "n": "Brochetas de camarón", "p": 9}, {"cat": "Porciones", "n": "Arroz", "p": 2}, {"cat": "Porciones", "n": "Patacones", "p": 2}, {"cat": "Porciones", "n": "Limón", "p": 2}, {"cat": "Bebidas", "n": "Botella agua personal", "p": 1}, {"cat": "Bebidas", "n": "Botella agua 1 lit", "p": 1.25}, {"cat": "Bebidas", "n": "Gaseosa personal", "p": 1}, {"cat": "Bebidas", "n": "Gaseosa 1 lit", "p": 2}, {"cat": "Bebidas", "n": "Gaseosa 1.5 lit", "p": 2.5}, {"cat": "Bebidas", "n": "Gaseosa 3 lit", "p": 4}, {"cat": "Bebidas", "n": "Jarra limonada", "p": 3.5}, {"cat": "Bebidas", "n": "Jarra maracuyá", "p": 3.5}, {"cat": "Bebidas", "n": "Media jarra limonada", "p": 2}, {"cat": "Bebidas", "n": "Media jarra maracuyá", "p": 2}, {"cat": "Micheladas", "n": "Michelada Piña Moto Camarón · Club", "p": 10}, {"cat": "Micheladas", "n": "Michelada Piña Moto Camarón · Corona", "p": 11}, {"cat": "Micheladas", "n": "Michelada Piña Moto Camarón · Modelo", "p": 12}, {"cat": "Micheladas", "n": "Michelada Piña Moto · Club", "p": 8}, {"cat": "Micheladas", "n": "Michelada Piña Moto · Corona", "p": 9}, {"cat": "Micheladas", "n": "Michelada Piña Moto · Modelo", "p": 10}, {"cat": "Micheladas", "n": "Michelada Luna Azul · Club sin tequila", "p": 6}, {"cat": "Micheladas", "n": "Michelada Luna Azul · Club + tequila", "p": 7}, {"cat": "Micheladas", "n": "Michelada Luna Azul · Corona + tequila", "p": 8}, {"cat": "Micheladas", "n": "Michelada Luna Azul · Modelo + tequila", "p": 9}, {"cat": "Micheladas", "n": "Michelada Camarón · Club", "p": 8}, {"cat": "Micheladas", "n": "Michelada Camarón · Corona", "p": 9}, {"cat": "Micheladas", "n": "Michelada Camarón · Modelo", "p": 10}, {"cat": "Micheladas", "n": "Michelada Red · Club sin tequila", "p": 6}, {"cat": "Micheladas", "n": "Michelada Red · Club + tequila", "p": 7}, {"cat": "Micheladas", "n": "Michelada Red · Corona + tequila", "p": 8}, {"cat": "Micheladas", "n": "Michelada Red · Modelo + tequila", "p": 9}, {"cat": "Micheladas", "n": "Michelada Especial · Club", "p": 5}, {"cat": "Micheladas", "n": "Michelada Especial · Corona", "p": 6}, {"cat": "Micheladas", "n": "Michelada Especial · Modelo", "p": 7}, {"cat": "Paletas", "n": "Paleta fresa rellena leche condensada", "p": 1.5}, {"cat": "Paletas", "n": "Paleta capuchino frutos secos", "p": 1.5}, {"cat": "Paletas", "n": "Paleta cheesecake de maracuyá", "p": 1.5}, {"cat": "Paletas", "n": "Paleta chicle", "p": 1}, {"cat": "Paletas", "n": "Paleta coco", "p": 1.5}, {"cat": "Paletas", "n": "Paleta Nutella con banana", "p": 1.5}, {"cat": "Paletas", "n": "Paleta frutos secos", "p": 1.5}, {"cat": "Paletas", "n": "Paleta frutas", "p": 1.5}, {"cat": "Paletas", "n": "Paleta Noggy", "p": 1.5}, {"cat": "Paletas", "n": "Paleta Oreo", "p": 1.5}, {"cat": "Paletas", "n": "Paleta ron pasas", "p": 1}, {"cat": "Paletas", "n": "Paleta Tango", "p": 1}, {"cat": "Paletas", "n": "Paleta guanábana", "p": 0.5}, {"cat": "Paletas", "n": "Paleta limón", "p": 0.5}, {"cat": "Paletas", "n": "Paleta mora", "p": 0.5}, {"cat": "Paletas", "n": "Paleta piña", "p": 0.5}, {"cat": "Paletas", "n": "Michelero", "p": 1}, {"cat": "Paletas", "n": "Michelero mango", "p": 1.25}, {"cat": "Paletas", "n": "Michelero relleno con chamoy", "p": 1.25}];
 
-const VISTAS = ['mesera','cocina','cuaderno','resumen'];
+const VISTAS = ['mesera','entregas','cocina','cuaderno','resumen'];
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const plata = n => '$ ' + Number(n || 0).toFixed(2).replace('.', ',');
@@ -511,7 +545,9 @@ for (const x of VISTAS) $('v-' + x).onclick = () => mostrar(x);
 /* ---------- Mesera ---------- */
 function pintarMesas(){
   const ms = Array.from({length: MESAS}, (_, i) => String(i + 1)).concat(['Para llevar']);
-  $('mesas').innerHTML = ms.map(m => `<button data-m="${esc(m)}" aria-pressed="${m === mesa}">${m === 'Para llevar' ? 'Llevar' : m}</button>`).join('');
+  const ocup = new Set(abiertos().map(p => p.mesa));   // mesas con cuenta abierta
+  $('mesas').innerHTML = ms.map(m => `<button data-m="${esc(m)}" aria-pressed="${m === mesa}" class="${m === 'Para llevar' ? 'llevar' : ocup.has(m) ? 'ocup' : ''}" title="${ocup.has(m) ? 'Mesa ocupada (cuenta abierta)' : ''}">${m === 'Para llevar' ? 'Llevar' : m}</button>`).join('')
+    + '<small style="grid-column:1/-1;color:var(--mute);font-size:12px"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#fde68a;vertical-align:middle"></span> amarillo = mesa ocupada (sin cobrar)</small>';
 }
 $('mesas').onclick = e => { const b = e.target.closest('button'); if (!b) return; mesa = b.dataset.m; pintarMesas(); pintarCarrito() };
 
@@ -591,32 +627,73 @@ $('enviar').onclick = async () => {
 function lista(p){ return '<ul class="lst">' + p.items.map(l => `<li class="${l.ok ? 'ok' : ''}">${l.ok ? '<span class="v">✓</span> ' : ''}${l.c} × ${esc(l.n)}${l.nota ? ' — ' + esc(l.nota) : ''}</li>`).join('') + '</ul>'
   + (p.estado === 'preparando' && p.items.some(l => l.ok) ? `<div class="parcial">${p.items.filter(l => l.ok).length} de ${p.items.length} listos para llevar</div>` : '') }
 const ETQ = {sinenviar: 'Sin enviar', pendiente: 'En espera', preparando: 'Preparando', listo: 'LISTO', entregado: 'Entregado', cancelado: 'Cancelado'};
-function pintarMis(){
+function misPedidos(){
   const nombre = $('nombre').value.trim().toLowerCase();
-  const mios = pedidos.filter(p => (!nombre || p.mesera.toLowerCase() === nombre) && p.estado !== 'cancelado');
-  const tarj = p => `<div class="ped ${p.estado}">
-      <div class="top"><h3>${p.mesa === 'Para llevar' ? 'Para llevar' : 'Mesa ' + esc(p.mesa)}${quien(p) ? ' · ' + esc(quien(p)) : ''}</h3><span class="est e-${p.estado}">${p.estado === 'entregado' ? '✓ En mesa' : ETQ[p.estado] || esc(p.estado)}</span></div>
-      ${lista(p)}<small style="color:var(--mute)">pedido ${hora(p.creado)}${p.listo_at ? ' · listo ' + hora(p.listo_at) : ''}${p.entregado_at ? ' · entregado ' + hora(p.entregado_at) : ''} · ${plata(p.total)}</small>
-      ${p.estado === 'listo' ? `<button class="btn-ok" data-id="${esc(p.id)}">Entregado en mesa</button>` : ''}
-      ${p.pagado_at ? `<div class="pagado">✓ Pagado · ${esc(p.pago || '')}</div>` : p.estado === 'entregado' ? `<button class="btn-cobrar" data-cobrar="${esc(p.mesa === 'Para llevar' ? 'L-' + p.id : p.mesa)}">Cobrar ${esc(nomMesa(p.mesa))}</button>` : ''}
-    </div>`;
-  const por = (f, orden) => mios.filter(f).sort(orden);
-  const viejo = (a, b) => new Date(a.listo_at || a.creado) - new Date(b.listo_at || b.creado);
-  const grupos = [
-    ['🔔 Para llevar a la mesa', 'g-listo', por(p => p.estado === 'listo', viejo)],
-    ['🍳 En cocina', 'g-coc', por(p => ['pendiente', 'preparando', 'sinenviar'].includes(p.estado), viejo)],
-    ['✓ Entregados en mesa', 'g-ent', por(p => p.estado === 'entregado', (a, b) => new Date(b.entregado_at || b.creado) - new Date(a.entregado_at || a.creado)).slice(0, 30)]
-  ];
-  $('mis-lista').innerHTML = mios.length ? grupos.map(([t, c, ps]) => `<div class="hoja-t ${c}">${t}<span>${ps.length}</span></div>`
-    + (ps.length ? ps.map(tarj).join('') : '<p class="vacio" style="margin:4px 0 10px">Ninguno.</p>')).join('') : '<p class="vacio">Todavía no hay pedidos.</p>';
+  return pedidos.filter(p => nombre && p.mesera.toLowerCase() === nombre && p.estado !== 'cancelado');
 }
-$('mis-lista').onclick = async e => {
+function grupos(){
+  const ms = misPedidos(), viejo = (a, b) => new Date(a.listo_at || a.creado) - new Date(b.listo_at || b.creado);
+  return {
+    por: ms.filter(p => p.estado === 'listo' || (p.estado === 'preparando' && p.items.some(l => l.ok))).sort((a, b) => (b.estado === 'listo') - (a.estado === 'listo') || viejo(a, b)),
+    coc: ms.filter(p => ['pendiente', 'preparando', 'sinenviar'].includes(p.estado)).sort(viejo),
+    ent: ms.filter(p => p.estado === 'entregado').sort((a, b) => new Date(b.entregado_at || b.creado) - new Date(a.entregado_at || a.creado))
+  };
+}
+function pintarTabEnt(){
+  const n = grupos().por.filter(p => p.estado === 'listo').length;
+  $('n-ent-tab').textContent = n; $('n-ent-tab').classList.toggle('hide', !n);
+}
+function pintarMis(){
+  if (!$('nombre').value){ $('mis-lista').innerHTML = '<p class="vacio">Toque arriba su número de mesera.</p>'; return }
+  const g = grupos();
+  $('mis-lista').innerHTML = `<div class="mini-res">
+    <button data-ir style="background:#16a34a"><b>${g.por.length}</b>Por entregar</button>
+    <button data-ir style="background:#c026d3"><b>${g.coc.length}</b>En cocina</button>
+    <button data-ir style="background:#475569"><b>${g.ent.length}</b>Entregados</button></div>
+    <p style="margin:8px 0 0;font-size:13px;color:var(--mute)">Toque para abrir su hoja de <b>Entregas</b>.</p>`;
+}
+/* ---------- Entregas: verificar cada plato antes de llevar ---------- */
+let VERIF = ls.get('paraiso_verif', {});
+const vk = (p, i) => p.id + ':' + i;
+function pintarEntregas(){
+  $('ent-yo').textContent = $('nombre').value || 'sin elegir';
+  if (!$('nombre').value){ ['e-por','e-coc','e-ent'].forEach(x => $(x).innerHTML = ''); $('e-por').innerHTML = '<p class="vacio">Primero toque su número en la pestaña «Mesera».</p>'; return }
+  const g = grupos(), mesaT = p => (p.mesa === 'Para llevar' ? 'Para llevar' : 'Mesa ' + esc(p.mesa)) + (quien(p) ? ' · ' + esc(quien(p)) : '');
+  $('n-e1').textContent = g.por.length; $('n-e2').textContent = g.coc.length; $('n-e3').textContent = g.ent.length;
+  $('e-por').innerHTML = g.por.map(p => {
+    const total = p.estado === 'listo';
+    const listos = p.items.map((l, i) => [l, i]).filter(([l]) => l.ok);
+    const faltaV = listos.filter(([l, i]) => !VERIF[vk(p, i)]).length;
+    return `<div class="ec ${total ? 'listo' : ''}"><div class="top"><h3>${mesaT(p)}</h3>${total ? '<span class="est e-listo">LISTO</span>' : '<span class="tag-p">Parcial</span>'}</div>
+      <small>Toque cada plato al ponerlo en la bandeja:</small>
+      <ul class="vf">${p.items.map((l, i) => l.ok
+        ? `<li class="${VERIF[vk(p, i)] ? 'si' : ''}" data-v="${esc(vk(p, i))}"><span class="bx">${VERIF[vk(p, i)] ? '✓' : ''}</span><span>${l.c} × ${esc(l.n)}${l.nota ? `<em>${esc(l.nota)}</em>` : ''}</span></li>`
+        : `<li class="coc"><span class="bx">…</span><span>${l.c} × ${esc(l.n)} · en cocina</span></li>`).join('')}</ul>
+      ${total ? `<button class="b-ent" data-id="${esc(p.id)}" ${faltaV ? 'disabled' : ''}>${faltaV ? 'Verifique ' + faltaV + ' plato(s)' : '✓ Entregado en mesa'}</button>`
+              : '<small>Lleve lo que ya salió. El pedido se cierra cuando cocina termine todo.</small>'}
+    </div>`;
+  }).join('') || '<p class="vacio">Nada por entregar.</p>';
+  $('e-coc').innerHTML = g.coc.map(p => `<div class="ec"><div class="top"><h3>${mesaT(p)}</h3><span class="est e-${p.estado}">${ETQ[p.estado] || esc(p.estado)}</span></div>
+      <ul class="lst">${p.items.map(l => `<li class="${l.ok ? 'ok' : ''}">${l.ok ? '<span class="v">✓</span> ' : ''}${l.c} × ${esc(l.n)}</li>`).join('')}</ul>
+      <small>pedido ${hora(p.creado)} · hace ${minutos(p.creado)} min</small></div>`).join('') || '<p class="vacio">Nada en cocina.</p>';
+  $('e-ent').innerHTML = g.ent.slice(0, 40).map(p => `<div class="ec"><div class="top"><h3>${mesaT(p)}</h3><span class="est e-entregado">✓ En mesa ${p.entregado_at ? hora(p.entregado_at) : ''}</span></div>
+      <ul class="lst">${p.items.map(l => `<li>${l.c} × ${esc(l.n)}</li>`).join('')}</ul>
+      <small>pedido ${hora(p.creado)} · ${plata(p.total)}</small>
+      ${p.pagado_at ? `<div class="pagado">✓ Pagado · ${esc(p.pago || '')}</div>` : `<button class="btn-cobrar" data-cobrar="${esc(p.mesa === 'Para llevar' ? 'L-' + p.id : p.mesa)}">Cobrar ${esc(nomMesa(p.mesa))}</button>`}
+    </div>`).join('') || '<p class="vacio">Todavía nada entregado.</p>';
+}
+$('entregas').onclick = async e => {
   const cb = e.target.closest('[data-cobrar]'); if (cb) return abrirCobro(cb.dataset.cobrar);
-  const b = e.target.closest('.btn-ok'); if (!b) return;
-  b.disabled = true;
-  try { await API.cambiar(b.dataset.id, {estado: 'entregado', entregado_at: new Date().toISOString()}); await refrescar() }
-  catch (err){ avisar('No se pudo guardar. Intente otra vez.', true); b.disabled = false }
+  const v = e.target.closest('li[data-v]');
+  if (v){ if (VERIF[v.dataset.v]) delete VERIF[v.dataset.v]; else VERIF[v.dataset.v] = Date.now();
+    const lim = Date.now() - 2 * 864e5; for (const k in VERIF) if (VERIF[k] < lim) delete VERIF[k];
+    ls.set('paraiso_verif', VERIF); pintarEntregas(); return }
+  const b = e.target.closest('.b-ent'); if (!b || b.disabled) return;
+  b.disabled = true; b.textContent = 'Guardando…';
+  try { await API.cambiar(b.dataset.id, {estado: 'entregado', entregado_at: new Date().toISOString()}); avisar('✓ Entregado en mesa'); await refrescar() }
+  catch (err){ avisar('No se pudo guardar. Intente otra vez.', true); pintarEntregas() }
 };
+$('mis-lista').onclick = e => { if (e.target.closest('[data-ir]')) mostrar('entregas') };
 
 /* ---------- Cocina ---------- */
 const quien = p => p.cliente || (/^Cliente: ([^·]+)/.exec(p.nota || '')?.[1]?.trim()) || '';
@@ -694,7 +771,7 @@ function llamar(titulo, texto){
   pitar(); setTimeout(pitar, 700);
   try { navigator.vibrate && navigator.vibrate([300, 150, 300, 150, 300]) } catch (e){}
 }
-$('ll-ok').onclick = () => $('llamado').classList.add('hide');
+$('ll-ok').onclick = () => { $('llamado').classList.add('hide'); if (vista !== 'entregas') mostrar('entregas') };
 $('sonido').onclick = () => {
   try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); sonido = true; pitar();
         $('sonido').textContent = 'Sonido activado'; } catch (e){ $('sonido').textContent = 'Este equipo no permite sonido' }
@@ -804,7 +881,7 @@ $('cobro').onclick = async e => {
   if (e.target.id !== 'cb-ok') return;
   const c = cuentas().find(x => x.k === COBRO.k); if (!c) return cerrarCobro();
   const b = e.target; b.disabled = true; b.textContent = 'Guardando…';
-  const quienCobra = vista === 'mesera' ? ($('nombre').value.trim() || 'Mesera') : 'Caja';
+  const quienCobra = (vista === 'mesera' || vista === 'entregas') ? ($('nombre').value.trim() || 'Mesera') : 'Caja';
   try {
     await API.pagar(c, COBRO.metodo, COBRO.metodo === 'Transferencia' ? COBRO.foto : '', quienCobra);
     $('cb-cuerpo').innerHTML = `<div class="hecho"><b>✓</b><h3>PAGADO</h3><p style="font-size:18px;margin:0">${esc(nomMesa(c.mesa))} · ${plata(c.total)} · ${esc(COBRO.metodo)}</p>
@@ -926,7 +1003,8 @@ function avisar(txt, malo){ const a = $('aviso'); a.textContent = txt; a.style.b
   clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.add('hide'), 4000) }
 
 function pintar(){
-  if (vista === 'mesera') pintarMis(); else if (vista === 'cocina') pintarCocina(); else if (vista === 'cuaderno') pintarDia(); else pintarResumen();
+  pintarTabEnt();
+  if (vista === 'mesera'){ pintarMis(); pintarMesas() } else if (vista === 'entregas') pintarEntregas(); else if (vista === 'cocina') pintarCocina(); else if (vista === 'cuaderno') pintarDia(); else pintarResumen();
 }
 let ocupado = false, sinRed = false;
 function guardarRespaldo(lista){
@@ -965,12 +1043,12 @@ async function refrescar(){
       const salieron = [];
       pedidos.forEach(p => { const a = antesItems.get(p.id); if (!a || p.estado === 'listo' || (nomM && p.mesera.toLowerCase() !== nomM)) return;
         p.items.forEach((l, i) => { if (l.ok && !a[i]) salieron.push((p.mesa === 'Para llevar' ? 'Llevar' : 'Mesa ' + p.mesa) + ': ' + l.n) }) });
-      if (salieron.length && vista === 'mesera') llamar('Ya puede llevar', salieron.join(' · '));
+      if (salieron.length && (vista === 'mesera' || vista === 'entregas')) llamar('Ya puede llevar', salieron.join(' · '));
       const nuevos = pedidos.filter(p => p.estado === 'pendiente' && !antes.has(p.id));
       if (nuevos.length && vista === 'cocina'){ pitar(); avisar('Pedido nuevo: ' + nuevos.map(p => p.mesa === 'Para llevar' ? 'para llevar' : 'mesa ' + p.mesa).join(', ')) }
       const nombre = $('nombre').value.trim().toLowerCase();
       const listos = pedidos.filter(p => p.estado === 'listo' && antes.get(p.id) && antes.get(p.id) !== 'listo' && (!nombre || p.mesera.toLowerCase() === nombre));
-      if (listos.length && vista === 'mesera') llamar('Cocina terminó · entregar', listos.map(p => (p.mesa === 'Para llevar' ? 'Para llevar' : 'Mesa ' + p.mesa) + (quien(p) ? ' (' + quien(p) + ')' : '')).join(', '));
+      if (listos.length && (vista === 'mesera' || vista === 'entregas')) llamar('Cocina terminó · entregar', listos.map(p => (p.mesa === 'Para llevar' ? 'Para llevar' : 'Mesa ' + p.mesa) + (quien(p) ? ' (' + quien(p) + ')' : '')).join(', '));
     }
     primera = false;
     const nCola = ls.get('paraiso_cola', []).length;
@@ -1020,7 +1098,7 @@ if (enLinea && !CLAVE) pedirClave(); else arrancar();
  .panel{padding:10px;border-radius:14px}
  .lbl{font-size:12px;margin:8px 0 4px}
  input{min-height:40px}
- .mesas button{min-width:40px;min-height:38px;font-size:14px;padding:0 6px}
+ .mesas{grid-template-columns:repeat(8,minmax(0,1fr))}.mesas button{min-width:0;min-height:40px;font-size:14px;padding:0 2px}
  .cats button{min-height:38px;font-size:14px;padding:0 12px}
  #productos{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
  .prod{min-height:62px;padding:8px 10px;gap:4px}
