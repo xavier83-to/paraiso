@@ -6,7 +6,7 @@
 <title>Pedidos El Paraíso</title>
 <meta name="claude:search" content="Sistema de pedidos para restaurante: la mesera arma el pedido de una mesa en el celular o la tablet y lo envía a cocina. La pantalla de cocina muestra los pedidos nuevos, los marca en preparación y listos, y la mesera recibe el aviso para entregar. Incluye un resumen de ventas del día. Parecido a una comandera o sistema de comandas digital.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Patrick+Hand&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
  --bg:light-dark(#f6f3ea,#10150f);--card:light-dark(#fff,#1a2219);--ink:light-dark(#1c231b,#ecf0e6);--mute:light-dark(#5d6758,#a2ad9c);
@@ -40,6 +40,7 @@ main{max-width:1240px;margin:0 auto;padding:16px}
  <nav>
   <button id="v-mesera" aria-pressed="true">Mesera</button>
   <button id="v-cocina" aria-pressed="false">Cocina</button>
+  <button id="v-cuaderno" aria-pressed="false">Cuaderno</button>
   <button id="v-resumen" aria-pressed="false">Resumen</button>
  </nav>
 </header>
@@ -144,6 +145,45 @@ main{max-width:1240px;margin:0 auto;padding:16px}
  </div>
 </section>
 
+<!-- ===================== CUADERNO ===================== -->
+<style>
+#cuaderno{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding-bottom:90px}
+@media(min-width:900px){#cuaderno{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}}
+.hoja{--rayas:light-dark(#cfe0ee,#2a3a46);background:light-dark(#fffdf6,#151b1f) repeating-linear-gradient(transparent 0 43px,var(--rayas) 43px 44px);
+ border-radius:6px 18px 18px 6px;border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.08);padding:12px 14px 16px 58px;position:relative;font-family:'Patrick Hand',Nunito,cursive;font-size:20px;line-height:44px}
+.hoja::before{content:"";position:absolute;inset:0 auto 0 44px;width:2px;background:#e45b5b;opacity:.7}
+.hoja h2{font:700 30px/44px 'Patrick Hand',cursive;margin:0}
+.hoja h3{font:700 22px/44px 'Patrick Hand',cursive;color:var(--mango);margin:0}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.chk input{width:26px;height:26px;min-height:0;accent-color:var(--selva);flex:none;margin:0 0 0 -46px}
+.chk .nm{flex:1}.chk .pz{font-weight:700;white-space:nowrap}
+.chk.on .nm{font-weight:700;color:var(--selva)}
+:root[data-theme=dark] .chk.on .nm{color:#7fd39a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .chk.on .nm{color:#7fd39a}}
+.chk .cant button{min-height:34px;min-width:34px;font-size:18px}
+.mesas2{display:flex;gap:6px;flex-wrap:wrap;font-family:Nunito;line-height:1.2;padding:6px 0}
+.mesas2 button{min-width:44px;background:var(--selva2);color:var(--ink);font-weight:800;padding:0 8px}
+.mesas2 button[aria-pressed=true]{background:var(--selva);color:#fff}
+.dia{margin:0;padding:0;list-style:none}
+.dia li{line-height:44px}.dia small{color:var(--mute);font-size:16px}
+@media(min-width:900px){#cu-hoja-dia{position:sticky;top:84px;max-height:calc(100vh - 190px);overflow:auto}}
+#barra2{position:fixed;left:12px;right:12px;bottom:12px;z-index:8;display:flex;gap:10px;align-items:center;max-width:1216px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 8px 8px 16px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+#barra2 b{font:700 22px Fredoka;flex:1}#barra2 button{min-height:50px;font-weight:800;background:var(--mango);color:#1c1300}
+#barra2 button:disabled{opacity:.45}
+</style>
+<section id="cuaderno" class="hide">
+ <div class="hoja">
+  <h2 id="cu-titulo">Pedido</h2>
+  <div class="mesas2" id="mesas2"></div>
+  <div id="cu-lista"></div>
+ </div>
+ <div class="hoja" id="cu-hoja-dia">
+  <h2>Pedidos de hoy</h2>
+  <ul class="dia" id="cu-dia"></ul>
+ </div>
+ <div id="barra2" class="hide"><b id="cu-total">$ 0,00</b><button id="cu-enviar">Enviar a cocina</button></div>
+</section>
+
 <!-- ===================== RESUMEN ===================== -->
 <style>
 #resumen h2{font-size:28px;margin-bottom:12px}
@@ -189,6 +229,7 @@ const MESAS = 15;              // numero de mesas del local
 const MIN_TARDE = 20;          // minutos: en cocina el reloj se pone rojo
 const MENU_BASE = [{"cat": "Ceviches", "n": "Ceviche blanco de camarón", "p": 9}, {"cat": "Ceviches", "n": "Ceviche blanco de pescado", "p": 9}, {"cat": "Ceviches", "n": "Ceviche El Paraíso (doble)", "p": 14}, {"cat": "Ceviches", "n": "Ceviche mixto", "p": 12}, {"cat": "Ceviches", "n": "Trilogía de mariscos", "p": 15}, {"cat": "Ceviches", "n": "Ceviche de concha", "p": 10}, {"cat": "Ceviches", "n": "Sopa de mariscos", "p": 12}, {"cat": "Ceviches", "n": "Conchas asadas", "p": 12}, {"cat": "Ceviches", "n": "Dúo de Fuego y Mar", "p": 20}, {"cat": "Camarones", "n": "Camarones al ajillo", "p": 9}, {"cat": "Camarones", "n": "Camarones apanados", "p": 9}, {"cat": "Camarones", "n": "Arroz con camarón", "p": 9}, {"cat": "Camarones", "n": "Arroz marinero", "p": 12}, {"cat": "Camarones", "n": "Tilapia frita", "p": 9}, {"cat": "Camarones", "n": "Tilapia en salsa de camarones", "p": 13}, {"cat": "Picaditas", "n": "Alitas en salsa BBQ", "p": 5}, {"cat": "Picaditas", "n": "Picadita pequeña", "p": 6}, {"cat": "Picaditas", "n": "Picadita mediana", "p": 15}, {"cat": "Picaditas", "n": "Picadita Mar y Tierra", "p": 25}, {"cat": "Carnes grill", "n": "Filete de pollo", "p": 7.5}, {"cat": "Carnes grill", "n": "Chuleta de chancho", "p": 8}, {"cat": "Carnes grill", "n": "Costilla de chancho", "p": 10}, {"cat": "Carnes grill", "n": "Brochetas de camarón", "p": 9}, {"cat": "Porciones", "n": "Arroz", "p": 2}, {"cat": "Porciones", "n": "Patacones", "p": 2}, {"cat": "Porciones", "n": "Limón", "p": 2}, {"cat": "Bebidas", "n": "Botella agua personal", "p": 1}, {"cat": "Bebidas", "n": "Botella agua 1 lit", "p": 1.25}, {"cat": "Bebidas", "n": "Gaseosa personal", "p": 1}, {"cat": "Bebidas", "n": "Gaseosa 1 lit", "p": 2}, {"cat": "Bebidas", "n": "Gaseosa 1.5 lit", "p": 2.5}, {"cat": "Bebidas", "n": "Gaseosa 3 lit", "p": 4}, {"cat": "Bebidas", "n": "Jarra limonada", "p": 3.5}, {"cat": "Bebidas", "n": "Jarra maracuyá", "p": 3.5}, {"cat": "Bebidas", "n": "Media jarra limonada", "p": 2}, {"cat": "Bebidas", "n": "Media jarra maracuyá", "p": 2}, {"cat": "Micheladas", "n": "Michelada Piña Moto Camarón · Club", "p": 10}, {"cat": "Micheladas", "n": "Michelada Piña Moto Camarón · Corona", "p": 11}, {"cat": "Micheladas", "n": "Michelada Piña Moto Camarón · Modelo", "p": 12}, {"cat": "Micheladas", "n": "Michelada Piña Moto · Club", "p": 8}, {"cat": "Micheladas", "n": "Michelada Piña Moto · Corona", "p": 9}, {"cat": "Micheladas", "n": "Michelada Piña Moto · Modelo", "p": 10}, {"cat": "Micheladas", "n": "Michelada Luna Azul · Club sin tequila", "p": 6}, {"cat": "Micheladas", "n": "Michelada Luna Azul · Club + tequila", "p": 7}, {"cat": "Micheladas", "n": "Michelada Luna Azul · Corona + tequila", "p": 8}, {"cat": "Micheladas", "n": "Michelada Luna Azul · Modelo + tequila", "p": 9}, {"cat": "Micheladas", "n": "Michelada Camarón · Club", "p": 8}, {"cat": "Micheladas", "n": "Michelada Camarón · Corona", "p": 9}, {"cat": "Micheladas", "n": "Michelada Camarón · Modelo", "p": 10}, {"cat": "Micheladas", "n": "Michelada Red · Club sin tequila", "p": 6}, {"cat": "Micheladas", "n": "Michelada Red · Club + tequila", "p": 7}, {"cat": "Micheladas", "n": "Michelada Red · Corona + tequila", "p": 8}, {"cat": "Micheladas", "n": "Michelada Red · Modelo + tequila", "p": 9}, {"cat": "Micheladas", "n": "Michelada Especial · Club", "p": 5}, {"cat": "Micheladas", "n": "Michelada Especial · Corona", "p": 6}, {"cat": "Micheladas", "n": "Michelada Especial · Modelo", "p": 7}, {"cat": "Paletas", "n": "Paleta fresa rellena leche condensada", "p": 1.5}, {"cat": "Paletas", "n": "Paleta capuchino frutos secos", "p": 1.5}, {"cat": "Paletas", "n": "Paleta cheesecake de maracuyá", "p": 1.5}, {"cat": "Paletas", "n": "Paleta chicle", "p": 1}, {"cat": "Paletas", "n": "Paleta coco", "p": 1.5}, {"cat": "Paletas", "n": "Paleta Nutella con banana", "p": 1.5}, {"cat": "Paletas", "n": "Paleta frutos secos", "p": 1.5}, {"cat": "Paletas", "n": "Paleta frutas", "p": 1.5}, {"cat": "Paletas", "n": "Paleta Noggy", "p": 1.5}, {"cat": "Paletas", "n": "Paleta Oreo", "p": 1.5}, {"cat": "Paletas", "n": "Paleta ron pasas", "p": 1}, {"cat": "Paletas", "n": "Paleta Tango", "p": 1}, {"cat": "Paletas", "n": "Paleta guanábana", "p": 0.5}, {"cat": "Paletas", "n": "Paleta limón", "p": 0.5}, {"cat": "Paletas", "n": "Paleta mora", "p": 0.5}, {"cat": "Paletas", "n": "Paleta piña", "p": 0.5}, {"cat": "Paletas", "n": "Michelero", "p": 1}, {"cat": "Paletas", "n": "Michelero mango", "p": 1.25}, {"cat": "Paletas", "n": "Michelero relleno con chamoy", "p": 1.25}];
 
+const VISTAS = ['mesera','cocina','cuaderno','resumen'];
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const plata = n => '$ ' + Number(n || 0).toFixed(2).replace('.', ',');
@@ -236,17 +277,17 @@ $('red').textContent = enLinea ? 'Conectando…' : 'Modo prueba';
 
 function mostrar(v){
   vista = v; ls.set('paraiso_vista', v);
-  for (const x of ['mesera','cocina','resumen']){ $(x).classList.toggle('hide', x !== v); $('v-' + x).setAttribute('aria-pressed', x === v) }
+  for (const x of VISTAS){ $(x).classList.toggle('hide', x !== v); $('v-' + x).setAttribute('aria-pressed', x === v) }
   pintar(); pintarCarrito();
 }
-for (const x of ['mesera','cocina','resumen']) $('v-' + x).onclick = () => mostrar(x);
+for (const x of VISTAS) $('v-' + x).onclick = () => mostrar(x);
 
 /* ---------- Mesera ---------- */
 function pintarMesas(){
   const ms = Array.from({length: MESAS}, (_, i) => String(i + 1)).concat(['Para llevar']);
-  $('mesas').innerHTML = ms.map(m => `<button data-m="${esc(m)}" aria-pressed="${m === mesa}">${m === 'Para llevar' ? 'Llevar' : m}</button>`).join('');
+  $('mesas').innerHTML = $('mesas2').innerHTML = ms.map(m => `<button data-m="${esc(m)}" aria-pressed="${m === mesa}">${m === 'Para llevar' ? 'Llevar' : m}</button>`).join('');
 }
-$('mesas').onclick = e => { const b = e.target.closest('button'); if (!b) return; mesa = b.dataset.m; pintarMesas(); pintarCarrito() };
+$('mesas').onclick = $('mesas2').onclick = e => { const b = e.target.closest('button'); if (!b) return; mesa = b.dataset.m; pintarMesas(); pintarCarrito() };
 
 function pintarCats(){
   const cs = [...new Set(MENU.map(x => x.cat))];
@@ -256,10 +297,16 @@ function pintarCats(){
 $('cats').onclick = e => { const b = e.target.closest('button'); if (!b) return; cat = b.dataset.c; $('buscar').value = ''; pintarCats(); pintarProductos() };
 $('buscar').oninput = () => { pintarCats(); pintarProductos() };
 
+// En el boton se quita la palabra de la categoria ("Paleta coco" -> "Coco"); en cocina sigue el nombre completo
+function corto(x){
+  const pal = x.cat.replace(/s$/i, '');
+  const n = x.n.replace(new RegExp('^' + pal + '\\s+', 'i'), '');
+  return n.charAt(0).toUpperCase() + n.slice(1);
+}
 function pintarProductos(){
   const q = $('buscar').value.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
   const lista = MENU.map((x, i) => ({...x, i})).filter(x => q ? x.n.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').includes(q) : x.cat === cat);
-  $('productos').innerHTML = lista.length ? lista.map(x => `<button class="prod" data-i="${x.i}"><b>${esc(x.n)}</b><span>${plata(x.p)}</span></button>`).join('')
+  $('productos').innerHTML = lista.length ? lista.map(x => `<button class="prod" data-i="${x.i}"><b>${esc(corto(x))}</b><span>${plata(x.p)}</span></button>`).join('')
     : '<p class="vacio">No hay nada con ese nombre.</p>';
 }
 $('productos').onclick = e => {
@@ -283,8 +330,10 @@ function pintarCarrito(){
   const nItems = carrito.reduce((s, l) => s + l.c, 0);
   $('irpedido').textContent = 'Ver pedido (' + nItems + ') · ' + plata(t);
   $('irpedido').classList.toggle('hide', !nItems || vista !== 'mesera');
+  if (vista === 'cuaderno') pintarCuaderno();
   $('enviar').textContent = !mesa && carrito.length ? 'Elija la mesa' : 'Enviar a cocina';
 }
+$('cu-enviar').onclick = () => $('enviar').click();
 $('irpedido').onclick = () => $('carrito').scrollIntoView({behavior: 'smooth', block: 'start'});
 $('lineas').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -368,6 +417,51 @@ function pitar(){
     g.gain.setValueAtTime(.25, ctx.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + t + .2); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + .22) });
 }
 
+/* ---------- Cuaderno: la carta como lista con casillas ---------- */
+function pintarCuaderno(){
+  $('cu-titulo').textContent = mesa ? (mesa === 'Para llevar' ? 'Pedido para llevar' : 'Pedido · Mesa ' + mesa) : 'Pedido · elija la mesa';
+  let html = '', ult = '';
+  MENU.forEach((x, i) => {
+    if (x.cat !== ult){ html += `<h3>${esc(x.cat)}</h3>`; ult = x.cat }
+    const c = carrito.filter(l => l.n === x.n).reduce((s, l) => s + l.c, 0);
+    html += `<label class="chk ${c ? 'on' : ''}"><input type="checkbox" data-i="${i}" ${c ? 'checked' : ''} aria-label="${esc(x.n)}">
+      <span class="nm">${esc(corto(x))}</span>
+      ${c ? `<span class="cant"><button type="button" data-i="${i}" data-a="menos" aria-label="Quitar uno">−</button><b>${c}</b><button type="button" data-i="${i}" data-a="mas" aria-label="Agregar uno">+</button></span>` : ''}
+      <span class="pz">${plata(x.p * (c || 1))}</span></label>`;
+  });
+  $('cu-lista').innerHTML = html;
+  const t = carrito.reduce((s, l) => s + l.p * l.c, 0);
+  $('cu-total').textContent = 'Total ' + plata(t);
+  $('cu-enviar').disabled = !carrito.length || !mesa;
+  $('cu-enviar').textContent = !mesa && carrito.length ? 'Elija la mesa' : 'Enviar a cocina';
+  $('barra2').classList.toggle('hide', vista !== 'cuaderno');
+  pintarDia();
+}
+function pintarDia(){
+  const ps = [...pedidos].filter(p => p.estado !== 'cancelado').sort((a, b) => new Date(a.creado) - new Date(b.creado));
+  $('cu-dia').innerHTML = ps.length ? ps.map(p => `<li><b>${hora(p.creado)} · ${p.mesa === 'Para llevar' ? 'Llevar' : 'Mesa ' + esc(p.mesa)}</b> <small>(${esc(p.mesera)} · ${ETQ[p.estado] || esc(p.estado)} · ${plata(p.total)})</small></li>` +
+    p.items.map(l => `<li>&nbsp;&nbsp;${l.c} × ${esc(l.n)}${l.nota ? ' — ' + esc(l.nota) : ''}</li>`).join('')).join('')
+    : '<li><small>Todavía no hay pedidos.</small></li>';
+}
+$('cu-lista').onclick = e => {
+  const b = e.target.closest('button[data-a]');
+  if (b){
+    e.preventDefault();
+    const x = MENU[b.dataset.i], l = carrito.find(c => c.n === x.n);
+    if (!l) return;
+    l.c += b.dataset.a === 'mas' ? 1 : -1;
+    if (l.c <= 0) carrito = carrito.filter(c => c !== l);
+    pintarCarrito(); return;
+  }
+};
+$('cu-lista').onchange = e => {
+  if (!e.target.matches('input[type=checkbox]')) return;
+  const x = MENU[e.target.dataset.i];
+  if (e.target.checked){ if (!carrito.some(c => c.n === x.n)) carrito.push({n: x.n, p: x.p, c: 1, nota: ''}) }
+  else carrito = carrito.filter(c => c.n !== x.n);
+  pintarCarrito();
+};
+
 /* ---------- Resumen ---------- */
 function pintarResumen(){
   const ok = pedidos.filter(p => p.estado === 'entregado');
@@ -401,7 +495,7 @@ function avisar(txt, malo){ const a = $('aviso'); a.textContent = txt; a.style.b
   clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.add('hide'), 4000) }
 
 function pintar(){
-  if (vista === 'mesera') pintarMis(); else if (vista === 'cocina') pintarCocina(); else pintarResumen();
+  if (vista === 'mesera') pintarMis(); else if (vista === 'cocina') pintarCocina(); else if (vista === 'cuaderno') pintarDia(); else pintarResumen();
 }
 let ocupado = false;
 async function refrescar(){
@@ -429,7 +523,7 @@ addEventListener('storage', e => { if (e.key === 'paraiso_pedidos_v1') refrescar
 (async () => {
   try { MENU = await API.menu() } catch (err){ MENU = MENU_BASE; avisar('No se pudo leer la carta de Supabase; se usa la carta guardada.', true) }
   pintarMesas(); pintarCats(); pintarProductos(); pintarCarrito();
-  mostrar(['mesera','cocina','resumen'].includes(vista) ? vista : 'mesera');
+  mostrar(VISTAS.includes(vista) ? vista : 'mesera');
   await refrescar();
   setInterval(refrescar, enLinea ? 4000 : 2000);
   setInterval(() => { if (vista === 'cocina') pintarCocina() }, 30000);
