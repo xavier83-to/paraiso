@@ -37,6 +37,7 @@ main{max-width:1240px;margin:0 auto;padding:16px}
 <header>
  <h1>El Paraíso <small>Pedidos · mesa a cocina</small></h1>
  <span id="red">Modo prueba</span>
+ <button id="salir" class="hide" title="Cerrar la sesión en este equipo">Salir</button>
  <nav>
   <button id="v-mesera" aria-pressed="true">Mesera</button>
   <button id="v-cocina" aria-pressed="false">Cocina</button>
@@ -45,6 +46,23 @@ main{max-width:1240px;margin:0 auto;padding:16px}
  </nav>
 </header>
 
+<style>
+#candado{position:fixed;inset:0;z-index:20;background:var(--selva);color:#fff;display:grid;place-items:center;padding:20px}
+#candado form{background:var(--card);color:var(--ink);border-radius:20px;padding:22px;width:min(380px,100%);display:grid;gap:12px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+#candado h2{font-size:26px}#candado p{margin:0;color:var(--mute)}
+#candado input{font-size:20px;text-align:center;letter-spacing:.1em}
+#candado .err{color:var(--rojo);font-weight:800;min-height:1.4em}
+#salir{background:rgba(255,255,255,.14);color:#fff;font-weight:700;font-size:13px;min-height:32px;padding:0 10px}
+</style>
+<div id="candado" class="hide">
+ <form id="f-clave" autocomplete="off">
+  <h2>El Paraíso · Pedidos</h2>
+  <p>Escriba la clave del restaurante para entrar.</p>
+  <input id="clave" type="password" inputmode="text" placeholder="Clave" aria-label="Clave" autocomplete="current-password">
+  <div class="err" id="clave-err"></div>
+  <button class="grande" type="submit" id="clave-btn">Entrar</button>
+ </form>
+</div>
 <main>
 <!-- ===================== MESERA ===================== -->
 <style>
@@ -65,6 +83,9 @@ main{max-width:1240px;margin:0 auto;padding:16px}
 :root[data-theme=dark] .prod span{color:#7fd39a}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .prod span{color:#7fd39a}}
 .prod:active{transform:scale(.97)}
+.prod{position:relative}.prod.sel{border:2px solid var(--verde);background:light-dark(#e6f5ea,#173322)}
+.prod.sel::after{content:"✓";position:absolute;top:6px;right:8px;width:26px;height:26px;border-radius:50%;background:var(--verde);color:#fff;font-weight:800;display:grid;place-items:center;font-size:16px}
+.prod.sel b{padding-right:28px}
 #buscar{width:100%;margin-top:10px}
 #carrito h2{font-size:24px}
 .linea{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -99,6 +120,7 @@ main{max-width:1240px;margin:0 auto;padding:16px}
   </div>
   <div class="lbl">Mesa</div>
   <div class="mesas" id="mesas"></div>
+  <input id="cliente" placeholder="Cliente (opcional): Sr. Manuel, Sra. María…" autocomplete="off" style="width:100%;margin-top:8px">
   <div class="lbl">Carta</div>
   <div class="cats" id="cats"></div>
   <input id="buscar" type="search" placeholder="Buscar plato o bebida…" autocomplete="off">
@@ -121,6 +143,11 @@ main{max-width:1240px;margin:0 auto;padding:16px}
 #cocina h2{font-size:28px;margin-bottom:10px}
 .col2{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:800px){.col2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(min-width:1100px){.col2{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr)}}
+.fin{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--verde);border-radius:12px;padding:8px 12px;margin-bottom:8px}
+.fin .top{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.fin b{font:700 20px Fredoka}.fin p{margin:2px 0 0;color:var(--mute);font-size:14px;line-height:1.3}
+.fin.ent{border-left-color:var(--line);opacity:.7}
 .colh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .colh h2{margin:0}.cuenta{font:700 22px Fredoka;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:2px 12px}
 .tk{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px;border-top:8px solid var(--mango)}
@@ -142,13 +169,14 @@ main{max-width:1240px;margin:0 auto;padding:16px}
  <div class="col2">
   <div><div class="colh"><h2>Nuevos</h2><span class="cuenta" id="n-nuevos">0</span></div><div id="nuevos"></div></div>
   <div><div class="colh"><h2>En preparación</h2><span class="cuenta" id="n-prep">0</span></div><div id="prep"></div></div>
+  <div><div class="colh"><h2>Finalizados</h2><span class="cuenta" id="n-fin">0</span></div><div id="fin"></div></div>
  </div>
 </section>
 
 <!-- ===================== CUADERNO ===================== -->
 <style>
 #cuaderno{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding-bottom:90px}
-@media(min-width:900px){#cuaderno{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}}
+
 .hoja{--rayas:light-dark(#cfe0ee,#2a3a46);background:light-dark(#fffdf6,#151b1f) repeating-linear-gradient(transparent 0 43px,var(--rayas) 43px 44px);
  border-radius:6px 18px 18px 6px;border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.08);padding:12px 14px 16px 58px;position:relative;font-family:'Patrick Hand',Nunito,cursive;font-size:20px;line-height:44px}
 .hoja::before{content:"";position:absolute;inset:0 auto 0 44px;width:2px;background:#e45b5b;opacity:.7}
@@ -165,23 +193,42 @@ main{max-width:1240px;margin:0 auto;padding:16px}
 .mesas2 button{min-width:44px;background:var(--selva2);color:var(--ink);font-weight:800;padding:0 8px}
 .mesas2 button[aria-pressed=true]{background:var(--selva);color:#fff}
 .dia{margin:0;padding:0;list-style:none}
-.dia li{line-height:44px}.dia small{color:var(--mute);font-size:16px}
-@media(min-width:900px){#cu-hoja-dia{position:sticky;top:84px;max-height:calc(100vh - 190px);overflow:auto}}
+.dia li{display:grid;grid-template-columns:minmax(7em,.9fr) minmax(0,2.4fr) auto;gap:4px 12px;align-items:baseline;min-height:44px;padding:5px 0;line-height:1.5;border-bottom:1px solid transparent}
+.dia .q{font-weight:700}.dia .q small,.dia small{display:block;color:var(--mute);font-size:15px;font-weight:400;line-height:1.2}
+.dia .v{font-weight:700;white-space:nowrap;text-align:end}
+.dia li.x{opacity:.55}.dia li.tot{font-size:24px;font-weight:700;border-top:2px solid var(--ink);margin-top:6px}
+@media(max-width:600px){.dia li{grid-template-columns:minmax(0,1fr) auto}.dia .it{grid-column:1/-1;order:3}}
+#cu-prod li{grid-template-columns:3em minmax(0,1fr) auto}
+@media print{
+ @page{size:A4;margin:14mm}
+ :root{color-scheme:light}
+ body{background:#fff!important;color:#000!important;font-size:12pt}
+ header,nav,.no-imp,#aviso,#irpedido,#mesera,#cocina,#resumen{display:none!important}
+ #cuaderno{display:block!important;padding:0!important}
+ .hoja{background:#fff!important;border:0!important;box-shadow:none!important;padding:0!important;font-size:12pt;line-height:1.35}
+ .hoja::before{display:none}
+ .hoja h2{font-size:18pt;line-height:1.3}
+ .dia li{min-height:0;padding:4px 0;border-bottom:1px solid #999!important;break-inside:avoid;opacity:1!important}
+ .dia small,.dia .q small{color:#333!important}
+ #imp-titulo{display:block!important}
+}
+#imp-titulo{display:none;font:700 20pt Nunito,sans-serif;margin-bottom:6px}
 #barra2{position:fixed;left:12px;right:12px;bottom:12px;z-index:8;display:flex;gap:10px;align-items:center;max-width:1216px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 8px 8px 16px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 #barra2 b{font:700 22px Fredoka;flex:1}#barra2 button{min-height:50px;font-weight:800;background:var(--mango);color:#1c1300}
 #barra2 button:disabled{opacity:.45}
 </style>
 <section id="cuaderno" class="hide">
- <div class="hoja">
-  <h2 id="cu-titulo">Pedido</h2>
-  <div class="mesas2" id="mesas2"></div>
-  <div id="cu-lista"></div>
+ <div class="fila no-imp" style="justify-content:space-between">
+  <span id="cu-fecha" style="font-weight:800;color:var(--mute)"></span>
+  <button id="imprimir" style="background:var(--selva);color:#fff;font-weight:800">Imprimir pedidos del día</button>
  </div>
+ <div id="imp-titulo"></div>
  <div class="hoja" id="cu-hoja-dia">
   <h2>Pedidos de hoy</h2>
   <ul class="dia" id="cu-dia"></ul>
+  <h2 style="margin-top:22px">Total por producto</h2>
+  <ul class="dia" id="cu-prod"></ul>
  </div>
- <div id="barra2" class="hide"><b id="cu-total">$ 0,00</b><button id="cu-enviar">Enviar a cocina</button></div>
 </section>
 
 <!-- ===================== RESUMEN ===================== -->
@@ -242,32 +289,49 @@ const nuevoId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-
 /* ---------- Almacen: Supabase o modo prueba ---------- */
 const enLinea = !!SUPABASE_URL;
 const H = {apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json'};
+let CLAVE = ls.get('paraiso_clave', '');
 let memoria = ls.get('paraiso_pedidos_v1', []);
+class ClaveMala extends Error {}
+async function rpc(fn, args){
+  const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + fn, {method: 'POST', headers: H, body: JSON.stringify({p_clave: CLAVE, ...args})});
+  if (!r.ok){ const t = await r.text(); if (/CLAVE_INCORRECTA/.test(t)) throw new ClaveMala(); throw new Error(fn + ' ' + r.status + ' ' + t) }
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
 const API = {
+  async verificar(c){ CLAVE = c; return await rpc('verificar_clave', {}) === true },
   async menu(){
     if (!enLinea) return MENU_BASE;
-    const r = await fetch(SUPABASE_URL + '/rest/v1/productos?select=categoria,nombre,precio,activo&order=orden', {headers: H});
-    if (!r.ok) throw new Error('menu ' + r.status);
-    return (await r.json()).filter(x => x.activo).map(x => ({cat: x.categoria, n: x.nombre, p: Number(x.precio)}));
+    return (await rpc('menu_paraiso', {})).map(x => ({cat: x.categoria, n: x.nombre, p: Number(x.precio)}));
   },
   async listar(){
     if (!enLinea){ memoria = ls.get('paraiso_pedidos_v1', memoria); return memoria.filter(p => esHoy(p.creado)) }
     const desde = new Date(); desde.setHours(0,0,0,0);
-    const r = await fetch(SUPABASE_URL + '/rest/v1/pedidos?select=*&creado=gte.' + encodeURIComponent(desde.toISOString()) + '&order=creado', {headers: H});
-    if (!r.ok) throw new Error('pedidos ' + r.status);
-    return r.json();
+    return rpc('pedidos_desde', {p_desde: desde.toISOString()});
   },
   async crear(p){
     if (!enLinea){ const n = {...p, id: nuevoId(), estado: 'pendiente', creado: new Date().toISOString()}; memoria.push(n); ls.set('paraiso_pedidos_v1', memoria); return }
-    const r = await fetch(SUPABASE_URL + '/rest/v1/pedidos', {method: 'POST', headers: {...H, Prefer: 'return=minimal'}, body: JSON.stringify(p)});
-    if (!r.ok) throw new Error('crear ' + r.status + ' ' + await r.text());
+    await rpc('crear_pedido', {p});
   },
   async cambiar(id, cambios){
     if (!enLinea){ memoria = ls.get('paraiso_pedidos_v1', memoria); const p = memoria.find(x => x.id === id); if (p) Object.assign(p, cambios); ls.set('paraiso_pedidos_v1', memoria); return }
-    const r = await fetch(SUPABASE_URL + '/rest/v1/pedidos?id=eq.' + encodeURIComponent(id), {method: 'PATCH', headers: {...H, Prefer: 'return=minimal'}, body: JSON.stringify(cambios)});
-    if (!r.ok) throw new Error('cambiar ' + r.status);
+    await rpc('cambiar_pedido', {p_id: id, p: cambios});
   }
 };
+function pedirClave(msg){
+  $('candado').classList.remove('hide'); $('clave-err').textContent = msg || '';
+  $('clave').value = ''; setTimeout(() => $('clave').focus(), 50);
+}
+$('f-clave').onsubmit = async e => {
+  e.preventDefault();
+  const c = $('clave').value.trim(); if (!c) return;
+  $('clave-btn').disabled = true; $('clave-btn').textContent = 'Revisando…';
+  try {
+    if (await API.verificar(c)){ ls.set('paraiso_clave', c); $('candado').classList.add('hide'); arrancar() }
+    else { CLAVE = ''; $('clave-err').textContent = 'Clave incorrecta.' }
+  } catch (err){ $('clave-err').textContent = 'Sin conexión. Revise el internet.' }
+  $('clave-btn').disabled = false; $('clave-btn').textContent = 'Entrar';
+};
+$('salir').onclick = () => { ls.set('paraiso_clave', ''); CLAVE = ''; location.reload() };
 
 /* ---------- Estado de la pantalla ---------- */
 let MENU = MENU_BASE, pedidos = [], vista = ls.get('paraiso_vista', 'mesera');
@@ -285,9 +349,9 @@ for (const x of VISTAS) $('v-' + x).onclick = () => mostrar(x);
 /* ---------- Mesera ---------- */
 function pintarMesas(){
   const ms = Array.from({length: MESAS}, (_, i) => String(i + 1)).concat(['Para llevar']);
-  $('mesas').innerHTML = $('mesas2').innerHTML = ms.map(m => `<button data-m="${esc(m)}" aria-pressed="${m === mesa}">${m === 'Para llevar' ? 'Llevar' : m}</button>`).join('');
+  $('mesas').innerHTML = ms.map(m => `<button data-m="${esc(m)}" aria-pressed="${m === mesa}">${m === 'Para llevar' ? 'Llevar' : m}</button>`).join('');
 }
-$('mesas').onclick = $('mesas2').onclick = e => { const b = e.target.closest('button'); if (!b) return; mesa = b.dataset.m; pintarMesas(); pintarCarrito() };
+$('mesas').onclick = e => { const b = e.target.closest('button'); if (!b) return; mesa = b.dataset.m; pintarMesas(); pintarCarrito() };
 
 function pintarCats(){
   const cs = [...new Set(MENU.map(x => x.cat))];
@@ -299,6 +363,7 @@ $('buscar').oninput = () => { pintarCats(); pintarProductos() };
 
 // En el boton se quita la palabra de la categoria ("Paleta coco" -> "Coco"); en cocina sigue el nombre completo
 function corto(x){
+  if (!/^(paletas|micheladas)$/i.test(x.cat)) return x.n;
   const pal = x.cat.replace(/s$/i, '');
   const n = x.n.replace(new RegExp('^' + pal + '\\s+', 'i'), '');
   return n.charAt(0).toUpperCase() + n.slice(1);
@@ -306,14 +371,14 @@ function corto(x){
 function pintarProductos(){
   const q = $('buscar').value.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
   const lista = MENU.map((x, i) => ({...x, i})).filter(x => q ? x.n.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').includes(q) : x.cat === cat);
-  $('productos').innerHTML = lista.length ? lista.map(x => `<button class="prod" data-i="${x.i}"><b>${esc(corto(x))}</b><span>${plata(x.p)}</span></button>`).join('')
+  $('productos').innerHTML = lista.length ? lista.map(x => `<button class="prod ${carrito.some(c => c.n === x.n) ? 'sel' : ''}" data-i="${x.i}" aria-pressed="${carrito.some(c => c.n === x.n)}"><b>${esc(corto(x))}</b><span>${plata(x.p)}</span></button>`).join('')
     : '<p class="vacio">No hay nada con ese nombre.</p>';
 }
 $('productos').onclick = e => {
   const b = e.target.closest('.prod'); if (!b) return;
   const x = MENU[b.dataset.i];
-  const l = carrito.find(c => c.n === x.n && !c.nota);
-  if (l) l.c++; else carrito.push({n: x.n, p: x.p, c: 1, nota: ''});
+  if (carrito.some(c => c.n === x.n)) carrito = carrito.filter(c => c.n !== x.n);   // desmarcar: sale del pedido
+  else carrito.push({n: x.n, p: x.p, c: 1, nota: ''});                              // marcar: entra con 1
   pintarCarrito();
 };
 
@@ -330,10 +395,9 @@ function pintarCarrito(){
   const nItems = carrito.reduce((s, l) => s + l.c, 0);
   $('irpedido').textContent = 'Ver pedido (' + nItems + ') · ' + plata(t);
   $('irpedido').classList.toggle('hide', !nItems || vista !== 'mesera');
-  if (vista === 'cuaderno') pintarCuaderno();
+  pintarProductos();
   $('enviar').textContent = !mesa && carrito.length ? 'Elija la mesa' : 'Enviar a cocina';
 }
-$('cu-enviar').onclick = () => $('enviar').click();
 $('irpedido').onclick = () => $('carrito').scrollIntoView({behavior: 'smooth', block: 'start'});
 $('lineas').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -352,9 +416,9 @@ $('enviar').onclick = async () => {
   $('enviar').disabled = true; $('enviar').textContent = 'Enviando…';
   const items = carrito.map(l => ({n: l.n, p: l.p, c: l.c, nota: l.nota.trim()}));
   try {
-    await API.crear({mesa, mesera: nombre, items, nota: $('nota').value.trim() || null, total: +items.reduce((s, l) => s + l.p * l.c, 0).toFixed(2)});
+    await API.crear({mesa, mesera: nombre, cliente: $('cliente').value.trim() || null, items, nota: $('nota').value.trim() || null, total: +items.reduce((s, l) => s + l.p * l.c, 0).toFixed(2)});
     avisar('Pedido de ' + (mesa === 'Para llevar' ? 'para llevar' : 'mesa ' + mesa) + ' enviado a cocina.');
-    carrito = []; mesa = ''; $('nota').value = '';
+    carrito = []; mesa = ''; $('nota').value = ''; $('cliente').value = '';
     pintarMesas(); pintarCarrito(); await refrescar();
   } catch (err){ avisar('No se pudo enviar. Revise el internet y toque otra vez «Enviar».', true); pintarCarrito() }
 };
@@ -366,7 +430,7 @@ function pintarMis(){
   const mios = pedidos.filter(p => !nombre || p.mesera.toLowerCase() === nombre)
     .sort((a, b) => (a.estado === 'listo' ? -1 : 0) - (b.estado === 'listo' ? -1 : 0) || new Date(b.creado) - new Date(a.creado)).slice(0, 25);
   $('mis-lista').innerHTML = mios.length ? mios.map(p => `<div class="ped ${p.estado}">
-      <div class="top"><h3>${p.mesa === 'Para llevar' ? 'Para llevar' : 'Mesa ' + esc(p.mesa)}</h3><span class="est e-${p.estado}">${ETQ[p.estado] || esc(p.estado)}</span></div>
+      <div class="top"><h3>${p.mesa === 'Para llevar' ? 'Para llevar' : 'Mesa ' + esc(p.mesa)}${quien(p) ? ' · ' + esc(quien(p)) : ''}</h3><span class="est e-${p.estado}">${ETQ[p.estado] || esc(p.estado)}</span></div>
       ${lista(p)}<small style="color:var(--mute)">${hora(p.creado)} · ${plata(p.total)}</small>
       ${p.estado === 'listo' ? `<button class="btn-ok" data-id="${esc(p.id)}">Entregado en la mesa</button>` : ''}
     </div>`).join('') : '<p class="vacio">Todavía no hay pedidos.</p>';
@@ -379,13 +443,14 @@ $('mis-lista').onclick = async e => {
 };
 
 /* ---------- Cocina ---------- */
+const quien = p => p.cliente || (/^Cliente: ([^·]+)/.exec(p.nota || '')?.[1]?.trim()) || '';
 const hora = iso => new Date(iso).toLocaleTimeString('es-EC', {hour: '2-digit', minute: '2-digit'});
 const minutos = iso => Math.max(0, Math.floor((Date.now() - new Date(iso)) / 60000));
 function ticket(p, prep){
   const m = minutos(p.creado);
   return `<div class="tk ${prep ? 'prep' : ''}">
     <div class="top"><h3>${p.mesa === 'Para llevar' ? 'Para llevar' : 'Mesa ' + esc(p.mesa)}</h3><span class="min ${m >= MIN_TARDE ? 'tarde' : ''}">${m} min</span></div>
-    <div class="meta">${esc(p.mesera)} · pedido a las ${hora(p.creado)}</div>
+    <div class="meta">${quien(p) ? '<b>' + esc(quien(p)) + '</b> · ' : ''}${esc(p.mesera)} · pedido a las ${hora(p.creado)}</div>
     <ul>${p.items.map(l => `<li><b>${l.c}×</b>${esc(l.n)}${l.nota ? `<em>${esc(l.nota)}</em>` : ''}</li>`).join('')}</ul>
     ${p.nota ? `<div class="nota">${esc(p.nota)}</div>` : ''}
     ${prep ? `<button class="b-listo" data-id="${esc(p.id)}" data-a="listo">✓ Listo · avisar a la mesera</button>`
@@ -398,6 +463,15 @@ function pintarCocina(){
   $('n-nuevos').textContent = nuevos.length; $('n-prep').textContent = prep.length;
   $('nuevos').innerHTML = nuevos.map(p => ticket(p, false)).join('') || '<p class="vacio">Sin pedidos nuevos.</p>';
   $('prep').innerHTML = prep.map(p => ticket(p, true)).join('') || '<p class="vacio">Nada en preparación.</p>';
+  const fin = pedidos.filter(p => p.estado === 'listo' || p.estado === 'entregado')
+    .sort((a, b) => (a.estado === 'listo' ? -1 : 0) - (b.estado === 'listo' ? -1 : 0) || new Date(b.listo_at || b.creado) - new Date(a.listo_at || a.creado));
+  $('n-fin').textContent = fin.length;
+  $('fin').innerHTML = fin.map(p => `<div class="fin ${p.estado === 'entregado' ? 'ent' : ''}">
+      <div class="top"><b>${p.mesa === 'Para llevar' ? 'Para llevar' : 'Mesa ' + esc(p.mesa)}${quien(p) ? ' · ' + esc(quien(p)) : ''}</b>
+      <span class="est e-${p.estado}">${p.estado === 'listo' ? 'Esperando mesera' : 'Entregado'}</span></div>
+      <p>${p.items.map(l => l.c + '× ' + esc(l.n)).join(', ')}</p>
+      <p>${esc(p.mesera)} · listo ${p.listo_at ? hora(p.listo_at) : '—'}${p.listo_at ? ' · ' + Math.round((new Date(p.listo_at) - new Date(p.creado)) / 60000) + ' min en cocina' : ''}</p>
+    </div>`).join('') || '<p class="vacio">Todavía nada.</p>';
 }
 $('cocina').onclick = async e => {
   const b = e.target.closest('button[data-id]'); if (!b) return;
@@ -417,51 +491,32 @@ function pitar(){
     g.gain.setValueAtTime(.25, ctx.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + t + .2); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + .22) });
 }
 
-/* ---------- Cuaderno: la carta como lista con casillas ---------- */
-function pintarCuaderno(){
-  $('cu-titulo').textContent = mesa ? (mesa === 'Para llevar' ? 'Pedido para llevar' : 'Pedido · Mesa ' + mesa) : 'Pedido · elija la mesa';
-  let html = '', ult = '';
-  MENU.forEach((x, i) => {
-    if (x.cat !== ult){ html += `<h3>${esc(x.cat)}</h3>`; ult = x.cat }
-    const c = carrito.filter(l => l.n === x.n).reduce((s, l) => s + l.c, 0);
-    html += `<label class="chk ${c ? 'on' : ''}"><input type="checkbox" data-i="${i}" ${c ? 'checked' : ''} aria-label="${esc(x.n)}">
-      <span class="nm">${esc(corto(x))}</span>
-      ${c ? `<span class="cant"><button type="button" data-i="${i}" data-a="menos" aria-label="Quitar uno">−</button><b>${c}</b><button type="button" data-i="${i}" data-a="mas" aria-label="Agregar uno">+</button></span>` : ''}
-      <span class="pz">${plata(x.p * (c || 1))}</span></label>`;
-  });
-  $('cu-lista').innerHTML = html;
-  const t = carrito.reduce((s, l) => s + l.p * l.c, 0);
-  $('cu-total').textContent = 'Total ' + plata(t);
-  $('cu-enviar').disabled = !carrito.length || !mesa;
-  $('cu-enviar').textContent = !mesa && carrito.length ? 'Elija la mesa' : 'Enviar a cocina';
-  $('barra2').classList.toggle('hide', vista !== 'cuaderno');
-  pintarDia();
-}
+/* ---------- Cuaderno: todos los pedidos del dia ---------- */
 function pintarDia(){
   const ps = [...pedidos].filter(p => p.estado !== 'cancelado').sort((a, b) => new Date(a.creado) - new Date(b.creado));
-  $('cu-dia').innerHTML = ps.length ? ps.map(p => `<li><b>${hora(p.creado)} · ${p.mesa === 'Para llevar' ? 'Llevar' : 'Mesa ' + esc(p.mesa)}</b> <small>(${esc(p.mesera)} · ${ETQ[p.estado] || esc(p.estado)} · ${plata(p.total)})</small></li>` +
-    p.items.map(l => `<li>&nbsp;&nbsp;${l.c} × ${esc(l.n)}${l.nota ? ' — ' + esc(l.nota) : ''}</li>`).join('')).join('')
+  const tot = ps.reduce((s, p) => s + Number(p.total), 0);
+  $('cu-dia').innerHTML = ps.length ? ps.map(p => {
+      const m = p.mesa === 'Para llevar' ? 'Llevar' : 'Mesa ' + esc(p.mesa);
+      return `<li class="${p.estado === 'entregado' ? 'x' : ''}">
+        <span class="q">${esc(quien(p)) || m}<small>${quien(p) ? m + ' · ' : ''}${hora(p.creado)}</small></span>
+        <span class="it">${p.items.map(l => l.c + ' ' + esc(l.n)).join(', ')}<small>${ETQ[p.estado] || esc(p.estado)} · ${esc(p.mesera)}</small></span>
+        <span class="v">${plata(p.total)}</span></li>`;
+    }).join('') + `<li class="tot"><span>Total del día</span><span></span><span class="v">${plata(tot)}</span></li>`
     : '<li><small>Todavía no hay pedidos.</small></li>';
+  const cuenta = {};
+  ps.forEach(p => p.items.forEach(l => { const k = l.n; cuenta[k] = cuenta[k] || {c: 0, v: 0}; cuenta[k].c += l.c; cuenta[k].v += l.c * l.p }));
+  const filas = Object.entries(cuenta).sort((a, b) => b[1].c - a[1].c);
+  $('cu-prod').innerHTML = filas.length ? filas.map(([n, x]) => `<li><span class="q">${x.c}</span><span class="it">${esc(n)}</span><span class="v">${plata(x.v)}</span></li>`).join('')
+    + `<li class="tot"><span></span><span>${ps.length} ${ps.length === 1 ? 'pedido' : 'pedidos'}</span><span class="v">${plata(tot)}</span></li>` : '<li><small>—</small></li>';
+  const f = new Date().toLocaleDateString('es-EC', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+  $('cu-fecha').textContent = f.charAt(0).toUpperCase() + f.slice(1);
+  $('imp-titulo').textContent = 'El Paraíso · Pedidos del ' + f;
 }
-$('cu-lista').onclick = e => {
-  const b = e.target.closest('button[data-a]');
-  if (b){
-    e.preventDefault();
-    const x = MENU[b.dataset.i], l = carrito.find(c => c.n === x.n);
-    if (!l) return;
-    l.c += b.dataset.a === 'mas' ? 1 : -1;
-    if (l.c <= 0) carrito = carrito.filter(c => c !== l);
-    pintarCarrito(); return;
-  }
+$('imprimir').onclick = () => {
+  pintarDia();
+  try { window.print() } catch (e){ avisar('Este equipo no permite imprimir desde aquí. Use el menú del navegador → Imprimir.', true) }
 };
-$('cu-lista').onchange = e => {
-  if (!e.target.matches('input[type=checkbox]')) return;
-  const x = MENU[e.target.dataset.i];
-  if (e.target.checked){ if (!carrito.some(c => c.n === x.n)) carrito.push({n: x.n, p: x.p, c: 1, nota: ''}) }
-  else carrito = carrito.filter(c => c.n !== x.n);
-  pintarCarrito();
-};
-
+const catDe = n => (MENU.find(x => x.n === n) || {}).cat || '';
 /* ---------- Resumen ---------- */
 function pintarResumen(){
   const ok = pedidos.filter(p => p.estado === 'entregado');
@@ -514,23 +569,75 @@ async function refrescar(){
     primera = false;
     if (enLinea) $('red').textContent = 'En línea · ' + new Date().toLocaleTimeString('es-EC', {hour: '2-digit', minute: '2-digit'});
     pintar();
-  } catch (err){ if (enLinea) $('red').textContent = 'Sin conexión · reintentando' }
+  } catch (err){
+    if (err instanceof ClaveMala){ ls.set('paraiso_clave', ''); CLAVE = ''; pedirClave('La clave cambió. Escriba la clave nueva.') }
+    else if (enLinea) $('red').textContent = 'Sin conexión · reintentando';
+  }
   ocupado = false;
 }
 addEventListener('storage', e => { if (e.key === 'paraiso_pedidos_v1') refrescar() });
 
 /* ---------- Arranque ---------- */
-(async () => {
-  try { MENU = await API.menu() } catch (err){ MENU = MENU_BASE; avisar('No se pudo leer la carta de Supabase; se usa la carta guardada.', true) }
+let arrancado = false;
+async function arrancar(){
+  if (arrancado) return; arrancado = true;
+  if (enLinea) $('salir').classList.remove('hide');
+  try { MENU = await API.menu() } catch (err){
+    if (err instanceof ClaveMala){ arrancado = false; ls.set('paraiso_clave', ''); CLAVE = ''; pedirClave(); return }
+    MENU = MENU_BASE; avisar('No se pudo leer la carta de Supabase; se usa la carta guardada.', true) }
   pintarMesas(); pintarCats(); pintarProductos(); pintarCarrito();
   mostrar(VISTAS.includes(vista) ? vista : 'mesera');
   await refrescar();
   setInterval(refrescar, enLinea ? 4000 : 2000);
   setInterval(() => { if (vista === 'cocina') pintarCocina() }, 30000);
-})();
+}
+if (enLinea && !CLAVE) pedirClave(); else arrancar();
 }
 </script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <style>@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}</style>
+
+<style>
+/* Celular: textos y botones mas compactos */
+@media(max-width:600px){
+ body{font-size:15px}
+ header{padding:8px 10px;gap:6px 10px}
+ header h1{font-size:20px}header h1 small{font-size:11px}
+ #red{font-size:11px;padding:3px 8px}
+ nav{gap:4px;width:100%;margin:0}
+ nav button{flex:1 1 0;min-height:38px;padding:0 6px;font-size:13px}
+ main{padding:10px}
+ .panel{padding:10px;border-radius:14px}
+ .lbl{font-size:12px;margin:8px 0 4px}
+ input{min-height:40px}
+ .mesas button{min-width:40px;min-height:38px;font-size:14px;padding:0 6px}
+ .cats button{min-height:38px;font-size:14px;padding:0 12px}
+ #productos{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .prod{min-height:62px;padding:8px 10px;gap:4px}
+ .prod b{font-size:13.5px}.prod span{font-size:14px}
+ .prod.sel::after{width:22px;height:22px;font-size:13px;top:5px;right:6px}
+ #carrito h2,#mis h2{font-size:19px}
+ .linea .n,.linea .pr{font-size:14px}
+ .cant button{min-width:38px;min-height:38px;font-size:18px}
+ .total{font-size:20px;margin:8px 0}
+ .grande,#irpedido{min-height:48px;font-size:16px}
+ .ped h3{font-size:16px}.ped ul{font-size:13.5px}.est{font-size:11px;padding:3px 8px}
+ #cocina h2{font-size:20px}.cuenta{font-size:16px}
+ .tk{padding:10px;border-top-width:6px}.tk h3{font-size:24px}.tk .min{font-size:16px}.tk .meta{font-size:12px}
+ .tk li{font-size:16px;padding:4px 0}.tk li b{min-width:32px}.tk li em{font-size:13px;padding-inline-start:32px}
+ .tk button{min-height:46px;font-size:16px}
+ .fin b{font-size:16px}.fin p{font-size:12.5px}
+ .hoja{font-size:16px;padding:8px 10px 12px 40px;background-size:auto}
+ .hoja::before{inset-inline-start:30px}
+ .hoja h2{font-size:22px;line-height:36px}
+ .dia li{font-size:15px;min-height:36px;padding:4px 0}.dia small,.dia .q small{font-size:12px}
+ .dia li.tot{font-size:18px}
+ #resumen h2{font-size:20px}.kpi b{font-size:24px}.kpi span{font-size:12px}
+ th,td{font-size:13px;padding:6px}
+ #aviso{font-size:14px;padding:10px 12px}
+ #cu-prod li{grid-template-columns:2em minmax(0,1fr) auto}#cu-prod .it{grid-column:auto;order:0}
+ .dia li.tot,#cu-prod li.tot{grid-template-columns:minmax(0,1fr) auto}.dia li.tot span:empty{display:none}
+}
+</style>
 </body>
 </html>
