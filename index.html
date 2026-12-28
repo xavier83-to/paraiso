@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedidos El Paraíso</title>
+<meta name="claude:search" content="Sistema de pedidos para restaurante: la mesera arma el pedido de una mesa en el celular o la tablet y lo envía a cocina. La pantalla de cocina muestra los pedidos nuevos, los marca en preparación y listos, y la mesera recibe el aviso para entregar. Incluye un resumen de ventas del día. Parecido a una comandera o sistema de comandas digital.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#f6f3ea,#10150f);--card:light-dark(#fff,#1a2219);--ink:light-dark(#1c231b,#ecf0e6);--mute:light-dark(#5d6758,#a2ad9c);
+ --line:light-dark(#e0dccf,#2c3829);--selva:#1f5a36;--selva2:light-dark(#e3efe5,#1d3324);--mango:#f08a1c;--mango2:light-dark(#fff1df,#3a2a14);
+ --rojo:#c8322a;--verde:#1f9a4b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-offset:2px}
+input{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);color:var(--ink)}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--selva);color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;position:sticky;top:0;z-index:5}
+header h1{font-size:26px}header h1 small{display:block;font:600 13px Nunito;opacity:.8}
+nav{display:flex;gap:6px;margin-inline-start:auto;flex-wrap:wrap}
+nav button{background:rgba(255,255,255,.14);color:#fff;font-weight:800}
+nav button[aria-pressed=true]{background:var(--mango);color:#1c1300}
+#red{font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.16)}
+main{max-width:1240px;margin:0 auto;padding:16px}
+</style>
+<header>
+ <h1>El Paraíso <small>Pedidos · mesa a cocina</small></h1>
+ <span id="red">Modo prueba</span>
+ <nav>
+  <button id="v-mesera" aria-pressed="true">Mesera</button>
+  <button id="v-cocina" aria-pressed="false">Cocina</button>
+  <button id="v-resumen" aria-pressed="false">Resumen</button>
+ </nav>
+</header>
+
+<main>
+<!-- ===================== MESERA ===================== -->
+<style>
+#mesera{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){#mesera{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.lbl{font-weight:800;font-size:14px;color:var(--mute);margin:10px 0 6px}
+.mesas{display:flex;gap:6px;flex-wrap:wrap}
+.mesas button{min-width:48px;background:var(--selva2);color:var(--ink);font-weight:800;padding:0 10px}
+.mesas button[aria-pressed=true]{background:var(--selva);color:#fff}
+.cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.cats button{flex:none;background:var(--mango2);color:var(--ink);font-weight:800}
+.cats button[aria-pressed=true]{background:var(--mango);color:#1c1300}
+#productos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+.prod{background:var(--bg);border:1px solid var(--line);text-align:start;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-height:76px;color:var(--ink)}
+.prod b{font-weight:700;font-size:15px;line-height:1.2}.prod span{font-weight:800;color:var(--selva)}
+:root[data-theme=dark] .prod span{color:#7fd39a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .prod span{color:#7fd39a}}
+.prod:active{transform:scale(.97)}
+#buscar{width:100%;margin-top:10px}
+#carrito h2{font-size:24px}
+.linea{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.linea .n{font-weight:700}.linea .pr{font-weight:800;text-align:end}
+.cant{display:flex;align-items:center;gap:6px}
+.cant button{min-width:44px;padding:0;background:var(--selva2);color:var(--ink);font-size:20px;font-weight:800}
+.cant b{min-width:24px;text-align:center}
+.linea input{grid-column:1/-1;min-height:38px;font-size:15px}
+.total{display:flex;justify-content:space-between;font:700 26px Fredoka;margin:12px 0}
+.grande{width:100%;min-height:56px;font-size:18px;font-weight:800;background:var(--mango);color:#1c1300}
+.grande:disabled{opacity:.45;cursor:not-allowed}
+.vacio{color:var(--mute);padding:18px 0}
+#mis{margin-top:16px}
+#mis h2{font-size:22px;margin-bottom:8px}
+.ped{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;background:var(--bg)}
+.ped .top{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.ped h3{font-size:20px}
+.est{font-weight:800;font-size:13px;padding:4px 10px;border-radius:99px;white-space:nowrap}
+.e-pendiente{background:var(--mango2);color:var(--ink)}.e-preparando{background:#fde68a;color:#3b2b00}
+.e-listo{background:var(--verde);color:#fff}.e-entregado{background:var(--selva2);color:var(--mute)}.e-cancelado{background:#f3d3d0;color:#7a1d17}
+.ped.listo{border:2px solid var(--verde);animation:latido 1.2s ease-in-out infinite}
+@keyframes latido{50%{box-shadow:0 0 0 6px rgba(31,154,75,.25)}}
+.ped ul{margin:6px 0;padding-inline-start:18px;color:var(--mute);font-size:15px}
+.btn-ok{background:var(--verde);color:#fff;font-weight:800;width:100%;margin-top:6px}
+#aviso{position:fixed;inset:auto 12px 12px;max-width:520px;margin:0 auto;background:var(--verde);color:#fff;font-weight:800;padding:14px 16px;border-radius:14px;z-index:9;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+</style>
+<section id="mesera">
+ <div class="panel">
+  <div class="fila">
+   <label class="lbl" for="nombre" style="margin:0">Mesera</label>
+   <input id="nombre" placeholder="Su nombre" autocomplete="off" style="flex:1 1 180px">
+  </div>
+  <div class="lbl">Mesa</div>
+  <div class="mesas" id="mesas"></div>
+  <div class="lbl">Carta</div>
+  <div class="cats" id="cats"></div>
+  <input id="buscar" type="search" placeholder="Buscar plato o bebida…" autocomplete="off">
+  <div id="productos"></div>
+ </div>
+ <div>
+  <div class="panel" id="carrito">
+   <h2 id="c-titulo">Pedido</h2>
+   <div id="lineas"><p class="vacio">Elija la mesa y toque los platos para agregarlos.</p></div>
+   <input id="nota" placeholder="Nota para cocina (opcional)" autocomplete="off" style="width:100%;margin-top:10px">
+   <div class="total"><span>Total</span><span id="total">$ 0,00</span></div>
+   <button class="grande" id="enviar" disabled>Enviar a cocina</button>
+  </div>
+  <div class="panel" id="mis"><h2>Mis pedidos de hoy</h2><div id="mis-lista"></div></div>
+ </div>
+</section>
+
+<!-- ===================== COCINA ===================== -->
+<style>
+#cocina h2{font-size:28px;margin-bottom:10px}
+.col2{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:800px){.col2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.colh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.colh h2{margin:0}.cuenta{font:700 22px Fredoka;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:2px 12px}
+.tk{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px;border-top:8px solid var(--mango)}
+.tk.prep{border-top-color:#e9b308}
+.tk .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.tk h3{font-size:34px}.tk .meta{color:var(--mute);font-weight:700;font-size:14px}
+.tk .min{font:700 20px Fredoka}.tk .min.tarde{color:var(--rojo)}
+.tk ul{list-style:none;margin:10px 0;padding:0}
+.tk li{font-size:20px;font-weight:700;padding:6px 0;border-bottom:1px dashed var(--line)}
+.tk li b{display:inline-block;min-width:40px;color:var(--mango)}
+.tk li em{display:block;font-style:normal;font-size:15px;color:var(--rojo);font-weight:800;padding-inline-start:40px}
+.tk .nota{background:var(--mango2);border-radius:10px;padding:8px 10px;font-weight:800;margin-bottom:8px}
+.tk button{width:100%;min-height:56px;font-size:19px;font-weight:800}
+.b-empezar{background:#e9b308;color:#2b2000}.b-listo{background:var(--verde);color:#fff}
+#sonido{background:var(--selva2);color:var(--ink);font-weight:800;margin-bottom:12px}
+</style>
+<section id="cocina" class="hide">
+ <button id="sonido">Activar sonido de pedidos nuevos</button>
+ <div class="col2">
+  <div><div class="colh"><h2>Nuevos</h2><span class="cuenta" id="n-nuevos">0</span></div><div id="nuevos"></div></div>
+  <div><div class="colh"><h2>En preparación</h2><span class="cuenta" id="n-prep">0</span></div><div id="prep"></div></div>
+ </div>
+</section>
+
+<!-- ===================== RESUMEN ===================== -->
+<style>
+#resumen h2{font-size:28px;margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.kpi b{display:block;font:700 34px Fredoka;color:var(--selva)}.kpi span{color:var(--mute);font-weight:700;font-size:14px}
+:root[data-theme=dark] .kpi b{color:#7fd39a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .kpi b{color:#7fd39a}}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:16px;overflow:hidden}
+th,td{padding:10px;text-align:start;border-bottom:1px solid var(--line);font-size:15px;vertical-align:top}
+th{font-size:13px;color:var(--mute)}td.num{text-align:end;font-weight:800;white-space:nowrap}
+.b-cancel{background:transparent;color:var(--rojo);font-weight:800;min-height:36px;padding:0 8px}
+.barra{display:flex;align-items:center;gap:8px;margin:4px 0}.barra i{display:block;height:14px;border-radius:6px;background:var(--mango)}
+.barra span{font-size:14px;font-weight:700;flex:0 0 46%}
+</style>
+<section id="resumen" class="hide">
+ <h2>Ventas de hoy</h2>
+ <div class="kpis">
+  <div class="kpi"><b id="k-total">$ 0</b><span>Vendido (entregados)</span></div>
+  <div class="kpi"><b id="k-ped">0</b><span>Pedidos</span></div>
+  <div class="kpi"><b id="k-abiertos">0</b><span>En curso</span></div>
+  <div class="kpi"><b id="k-tiempo">–</b><span>Minutos promedio en cocina</span></div>
+ </div>
+ <div class="panel" style="margin-bottom:16px"><h3 style="font-size:20px;margin-bottom:8px">Lo más pedido</h3><div id="top"></div></div>
+ <div class="scroll"><table class="stack"><thead><tr><th>Hora</th><th>Mesa</th><th>Mesera</th><th>Pedido</th><th>Estado</th><th>Total</th><th></th></tr></thead><tbody id="tabla"></tbody></table></div>
+</section>
+</main>
+<style>#irpedido{position:fixed;left:12px;right:12px;bottom:12px;z-index:8;min-height:56px;font-size:18px;font-weight:800;background:var(--selva);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+@media(min-width:900px){#irpedido{display:none}}</style>
+<button id="irpedido" class="hide">Ver pedido</button>
+<div id="aviso" class="hide" role="status"></div>
+
+<script>
+{
+/* ================= CONFIGURACION =================
+   Deje SUPABASE_URL vacio para usar el MODO PRUEBA (los pedidos quedan solo en este navegador).
+   Para usarlo de verdad entre varias tablets, ponga aqui la direccion y la clave PUBLICABLE
+   (sb_publishable_...) de Supabase. Nunca ponga la clave secreta en esta pagina. */
+const SUPABASE_URL = "https://xcsrseajipzcqdmzkqig.supabase.co";
+const SUPABASE_KEY = "sb_publishable_MXDEKI4hA6blyYrGS2tqLg_8qU5cdgv";
+const MESAS = 15;              // numero de mesas del local
+const MIN_TARDE = 20;          // minutos: en cocina el reloj se pone rojo
+const MENU_BASE = [{"cat": "Ceviches", "n": "Ceviche blanco de camarón", "p": 9}, {"cat": "Ceviches", "n": "Ceviche blanco de pescado", "p": 9}, {"cat": "Ceviches", "n": "Ceviche El Paraíso (doble)", "p": 14}, {"cat": "Ceviches", "n": "Ceviche mixto", "p": 12}, {"cat": "Ceviches", "n": "Trilogía de mariscos", "p": 15}, {"cat": "Ceviches", "n": "Ceviche de concha", "p": 10}, {"cat": "Ceviches", "n": "Sopa de mariscos", "p": 12}, {"cat": "Ceviches", "n": "Conchas asadas", "p": 12}, {"cat": "Ceviches", "n": "Dúo de Fuego y Mar", "p": 20}, {"cat": "Camarones", "n": "Camarones al ajillo", "p": 9}, {"cat": "Camarones", "n": "Camarones apanados", "p": 9}, {"cat": "Camarones", "n": "Arroz con camarón", "p": 9}, {"cat": "Camarones", "n": "Arroz marinero", "p": 12}, {"cat": "Camarones", "n": "Tilapia frita", "p": 9}, {"cat": "Camarones", "n": "Tilapia en salsa de camarones", "p": 13}, {"cat": "Picaditas", "n": "Alitas en salsa BBQ", "p": 5}, {"cat": "Picaditas", "n": "Picadita pequeña", "p": 6}, {"cat": "Picaditas", "n": "Picadita mediana", "p": 15}, {"cat": "Picaditas", "n": "Picadita Mar y Tierra", "p": 25}, {"cat": "Carnes grill", "n": "Filete de pollo", "p": 7.5}, {"cat": "Carnes grill", "n": "Chuleta de chancho", "p": 8}, {"cat": "Carnes grill", "n": "Costilla de chancho", "p": 10}, {"cat": "Carnes grill", "n": "Brochetas de camarón", "p": 9}, {"cat": "Porciones", "n": "Arroz", "p": 2}, {"cat": "Porciones", "n": "Patacones", "p": 2}, {"cat": "Porciones", "n": "Limón", "p": 2}, {"cat": "Bebidas", "n": "Botella agua personal", "p": 1}, {"cat": "Bebidas", "n": "Botella agua 1 lit", "p": 1.25}, {"cat": "Bebidas", "n": "Gaseosa personal", "p": 1}, {"cat": "Bebidas", "n": "Gaseosa 1 lit", "p": 2}, {"cat": "Bebidas", "n": "Gaseosa 1.5 lit", "p": 2.5}, {"cat": "Bebidas", "n": "Gaseosa 3 lit", "p": 4}, {"cat": "Bebidas", "n": "Jarra limonada", "p": 3.5}, {"cat": "Bebidas", "n": "Jarra maracuyá", "p": 3.5}, {"cat": "Bebidas", "n": "Media jarra limonada", "p": 2}, {"cat": "Bebidas", "n": "Media jarra maracuyá", "p": 2}, {"cat": "Micheladas", "n": "Michelada Piña Moto Camarón · Club", "p": 10}, {"cat": "Micheladas", "n": "Michelada Piña Moto Camarón · Corona", "p": 11}, {"cat": "Micheladas", "n": "Michelada Piña Moto Camarón · Modelo", "p": 12}, {"cat": "Micheladas", "n": "Michelada Piña Moto · Club", "p": 8}, {"cat": "Micheladas", "n": "Michelada Piña Moto · Corona", "p": 9}, {"cat": "Micheladas", "n": "Michelada Piña Moto · Modelo", "p": 10}, {"cat": "Micheladas", "n": "Michelada Luna Azul · Club sin tequila", "p": 6}, {"cat": "Micheladas", "n": "Michelada Luna Azul · Club + tequila", "p": 7}, {"cat": "Micheladas", "n": "Michelada Luna Azul · Corona + tequila", "p": 8}, {"cat": "Micheladas", "n": "Michelada Luna Azul · Modelo + tequila", "p": 9}, {"cat": "Micheladas", "n": "Michelada Camarón · Club", "p": 8}, {"cat": "Micheladas", "n": "Michelada Camarón · Corona", "p": 9}, {"cat": "Micheladas", "n": "Michelada Camarón · Modelo", "p": 10}, {"cat": "Micheladas", "n": "Michelada Red · Club sin tequila", "p": 6}, {"cat": "Micheladas", "n": "Michelada Red · Club + tequila", "p": 7}, {"cat": "Micheladas", "n": "Michelada Red · Corona + tequila", "p": 8}, {"cat": "Micheladas", "n": "Michelada Red · Modelo + tequila", "p": 9}, {"cat": "Micheladas", "n": "Michelada Especial · Club", "p": 5}, {"cat": "Micheladas", "n": "Michelada Especial · Corona", "p": 6}, {"cat": "Micheladas", "n": "Michelada Especial · Modelo", "p": 7}, {"cat": "Paletas", "n": "Paleta fresa rellena leche condensada", "p": 1.5}, {"cat": "Paletas", "n": "Paleta capuchino frutos secos", "p": 1.5}, {"cat": "Paletas", "n": "Paleta cheesecake de maracuyá", "p": 1.5}, {"cat": "Paletas", "n": "Paleta chicle", "p": 1}, {"cat": "Paletas", "n": "Paleta coco", "p": 1.5}, {"cat": "Paletas", "n": "Paleta Nutella con banana", "p": 1.5}, {"cat": "Paletas", "n": "Paleta frutos secos", "p": 1.5}, {"cat": "Paletas", "n": "Paleta frutas", "p": 1.5}, {"cat": "Paletas", "n": "Paleta Noggy", "p": 1.5}, {"cat": "Paletas", "n": "Paleta Oreo", "p": 1.5}, {"cat": "Paletas", "n": "Paleta ron pasas", "p": 1}, {"cat": "Paletas", "n": "Paleta Tango", "p": 1}, {"cat": "Paletas", "n": "Paleta guanábana", "p": 0.5}, {"cat": "Paletas", "n": "Paleta limón", "p": 0.5}, {"cat": "Paletas", "n": "Paleta mora", "p": 0.5}, {"cat": "Paletas", "n": "Paleta piña", "p": 0.5}, {"cat": "Paletas", "n": "Michelero", "p": 1}, {"cat": "Paletas", "n": "Michelero mango", "p": 1.25}, {"cat": "Paletas", "n": "Michelero relleno con chamoy", "p": 1.25}];
+
+const $ = i => document.getElementById(i);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const plata = n => '$ ' + Number(n || 0).toFixed(2).replace('.', ',');
+const ls = {get(k, d){try{const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v)}catch(e){return d}},
+            set(k, v){try{localStorage.setItem(k, JSON.stringify(v))}catch(e){}}};
+const hoy = () => {const d = new Date(); return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate()};
+const esHoy = iso => {const d = new Date(iso); return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate() === hoy()};
+const nuevoId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2));
+
+/* ---------- Almacen: Supabase o modo prueba ---------- */
+const enLinea = !!SUPABASE_URL;
+const H = {apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json'};
+let memoria = ls.get('paraiso_pedidos_v1', []);
+const API = {
+  async menu(){
+    if (!enLinea) return MENU_BASE;
+    const r = await fetch(SUPABASE_URL + '/rest/v1/productos?select=categoria,nombre,precio,activo&order=orden', {headers: H});
+    if (!r.ok) throw new Error('menu ' + r.status);
+    return (await r.json()).filter(x => x.activo).map(x => ({cat: x.categoria, n: x.nombre, p: Number(x.precio)}));
+  },
+  async listar(){
+    if (!enLinea){ memoria = ls.get('paraiso_pedidos_v1', memoria); return memoria.filter(p => esHoy(p.creado)) }
+    const desde = new Date(); desde.setHours(0,0,0,0);
+    const r = await fetch(SUPABASE_URL + '/rest/v1/pedidos?select=*&creado=gte.' + encodeURIComponent(desde.toISOString()) + '&order=creado', {headers: H});
+    if (!r.ok) throw new Error('pedidos ' + r.status);
+    return r.json();
+  },
+  async crear(p){
+    if (!enLinea){ const n = {...p, id: nuevoId(), estado: 'pendiente', creado: new Date().toISOString()}; memoria.push(n); ls.set('paraiso_pedidos_v1', memoria); return }
+    const r = await fetch(SUPABASE_URL + '/rest/v1/pedidos', {method: 'POST', headers: {...H, Prefer: 'return=minimal'}, body: JSON.stringify(p)});
+    if (!r.ok) throw new Error('crear ' + r.status + ' ' + await r.text());
+  },
+  async cambiar(id, cambios){
+    if (!enLinea){ memoria = ls.get('paraiso_pedidos_v1', memoria); const p = memoria.find(x => x.id === id); if (p) Object.assign(p, cambios); ls.set('paraiso_pedidos_v1', memoria); return }
+    const r = await fetch(SUPABASE_URL + '/rest/v1/pedidos?id=eq.' + encodeURIComponent(id), {method: 'PATCH', headers: {...H, Prefer: 'return=minimal'}, body: JSON.stringify(cambios)});
+    if (!r.ok) throw new Error('cambiar ' + r.status);
+  }
+};
+
+/* ---------- Estado de la pantalla ---------- */
+let MENU = MENU_BASE, pedidos = [], vista = ls.get('paraiso_vista', 'mesera');
+let mesa = '', cat = '', carrito = [], visto = new Set(), sonido = false, primera = true;
+$('nombre').value = ls.get('paraiso_mesera', '');
+$('red').textContent = enLinea ? 'Conectando…' : 'Modo prueba';
+
+function mostrar(v){
+  vista = v; ls.set('paraiso_vista', v);
+  for (const x of ['mesera','cocina','resumen']){ $(x).classList.toggle('hide', x !== v); $('v-' + x).setAttribute('aria-pressed', x === v) }
+  pintar(); pintarCarrito();
+}
+for (const x of ['mesera','cocina','resumen']) $('v-' + x).onclick = () => mostrar(x);
+
+/* ---------- Mesera ---------- */
+function pintarMesas(){
+  const ms = Array.from({length: MESAS}, (_, i) => String(i + 1)).concat(['Para llevar']);
+  $('mesas').innerHTML = ms.map(m => `<button data-m="${esc(m)}" aria-pressed="${m === mesa}">${m === 'Para llevar' ? 'Llevar' : m}</button>`).join('');
+}
+$('mesas').onclick = e => { const b = e.target.closest('button'); if (!b) return; mesa = b.dataset.m; pintarMesas(); pintarCarrito() };
+
+function pintarCats(){
+  const cs = [...new Set(MENU.map(x => x.cat))];
+  if (!cat || !cs.includes(cat)) cat = cs[0] || '';
+  $('cats').innerHTML = cs.map(c => `<button data-c="${esc(c)}" aria-pressed="${c === cat && !$('buscar').value}">${esc(c)}</button>`).join('');
+}
+$('cats').onclick = e => { const b = e.target.closest('button'); if (!b) return; cat = b.dataset.c; $('buscar').value = ''; pintarCats(); pintarProductos() };
+$('buscar').oninput = () => { pintarCats(); pintarProductos() };
+
+function pintarProductos(){
+  const q = $('buscar').value.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+  const lista = MENU.map((x, i) => ({...x, i})).filter(x => q ? x.n.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').includes(q) : x.cat === cat);
+  $('productos').innerHTML = lista.length ? lista.map(x => `<button class="prod" data-i="${x.i}"><b>${esc(x.n)}</b><span>${plata(x.p)}</span></button>`).join('')
+    : '<p class="vacio">No hay nada con ese nombre.</p>';
+}
+$('productos').onclick = e => {
+  const b = e.target.closest('.prod'); if (!b) return;
+  const x = MENU[b.dataset.i];
+  const l = carrito.find(c => c.n === x.n && !c.nota);
+  if (l) l.c++; else carrito.push({n: x.n, p: x.p, c: 1, nota: ''});
+  pintarCarrito();
+};
+
+function pintarCarrito(){
+  $('c-titulo').textContent = mesa ? (mesa === 'Para llevar' ? 'Pedido para llevar' : 'Pedido · Mesa ' + mesa) : 'Pedido';
+  $('lineas').innerHTML = carrito.length ? carrito.map((l, i) => `<div class="linea">
+      <div class="n">${esc(l.n)}<br><small style="color:var(--mute)">${plata(l.p)} c/u</small></div><div class="pr">${plata(l.p * l.c)}</div>
+      <div class="cant"><button data-a="menos" data-i="${i}" aria-label="Quitar uno">−</button><b>${l.c}</b><button data-a="mas" data-i="${i}" aria-label="Agregar uno">+</button></div><div></div>
+      <input data-i="${i}" value="${esc(l.nota)}" placeholder="Nota: sin cebolla, bien cocido…" aria-label="Nota de ${esc(l.n)}" autocomplete="off">
+    </div>`).join('') : '<p class="vacio">Elija la mesa y toque los platos para agregarlos.</p>';
+  const t = carrito.reduce((s, l) => s + l.p * l.c, 0);
+  $('total').textContent = plata(t);
+  $('enviar').disabled = !carrito.length || !mesa;
+  const nItems = carrito.reduce((s, l) => s + l.c, 0);
+  $('irpedido').textContent = 'Ver pedido (' + nItems + ') · ' + plata(t);
+  $('irpedido').classList.toggle('hide', !nItems || vista !== 'mesera');
+  $('enviar').textContent = !mesa && carrito.length ? 'Elija la mesa' : 'Enviar a cocina';
+}
+$('irpedido').onclick = () => $('carrito').scrollIntoView({behavior: 'smooth', block: 'start'});
+$('lineas').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const l = carrito[b.dataset.i]; if (!l) return;
+  l.c += b.dataset.a === 'mas' ? 1 : -1;
+  if (l.c <= 0) carrito.splice(b.dataset.i, 1);
+  pintarCarrito();
+};
+$('lineas').oninput = e => { if (e.target.matches('input')) carrito[e.target.dataset.i].nota = e.target.value };
+$('nombre').oninput = () => { ls.set('paraiso_mesera', $('nombre').value.trim()); pintarMis() };
+
+$('enviar').onclick = async () => {
+  const nombre = $('nombre').value.trim();
+  if (!nombre){ avisar('Escriba su nombre arriba, en «Mesera».', true); $('nombre').focus(); return }
+  if (!mesa || !carrito.length) return;
+  $('enviar').disabled = true; $('enviar').textContent = 'Enviando…';
+  const items = carrito.map(l => ({n: l.n, p: l.p, c: l.c, nota: l.nota.trim()}));
+  try {
+    await API.crear({mesa, mesera: nombre, items, nota: $('nota').value.trim() || null, total: +items.reduce((s, l) => s + l.p * l.c, 0).toFixed(2)});
+    avisar('Pedido de ' + (mesa === 'Para llevar' ? 'para llevar' : 'mesa ' + mesa) + ' enviado a cocina.');
+    carrito = []; mesa = ''; $('nota').value = '';
+    pintarMesas(); pintarCarrito(); await refrescar();
+  } catch (err){ avisar('No se pudo enviar. Revise el internet y toque otra vez «Enviar».', true); pintarCarrito() }
+};
+
+function lista(p){ return '<ul>' + p.items.map(l => `<li>${l.c} × ${esc(l.n)}${l.nota ? ' — ' + esc(l.nota) : ''}</li>`).join('') + '</ul>' }
+const ETQ = {pendiente: 'En espera', preparando: 'Preparando', listo: 'LISTO · recoger', entregado: 'Entregado', cancelado: 'Cancelado'};
+function pintarMis(){
+  const nombre = $('nombre').value.trim().toLowerCase();
+  const mios = pedidos.filter(p => !nombre || p.mesera.toLowerCase() === nombre)
+    .sort((a, b) => (a.estado === 'listo' ? -1 : 0) - (b.estado === 'listo' ? -1 : 0) || new Date(b.creado) - new Date(a.creado)).slice(0, 25);
+  $('mis-lista').innerHTML = mios.length ? mios.map(p => `<div class="ped ${p.estado}">
+      <div class="top"><h3>${p.mesa === 'Para llevar' ? 'Para llevar' : 'Mesa ' + esc(p.mesa)}</h3><span class="est e-${p.estado}">${ETQ[p.estado] || esc(p.estado)}</span></div>
+      ${lista(p)}<small style="color:var(--mute)">${hora(p.creado)} · ${plata(p.total)}</small>
+      ${p.estado === 'listo' ? `<button class="btn-ok" data-id="${esc(p.id)}">Entregado en la mesa</button>` : ''}
+    </div>`).join('') : '<p class="vacio">Todavía no hay pedidos.</p>';
+}
+$('mis-lista').onclick = async e => {
+  const b = e.target.closest('.btn-ok'); if (!b) return;
+  b.disabled = true;
+  try { await API.cambiar(b.dataset.id, {estado: 'entregado', entregado_at: new Date().toISOString()}); await refrescar() }
+  catch (err){ avisar('No se pudo guardar. Intente otra vez.', true); b.disabled = false }
+};
+
+/* ---------- Cocina ---------- */
+const hora = iso => new Date(iso).toLocaleTimeString('es-EC', {hour: '2-digit', minute: '2-digit'});
+const minutos = iso => Math.max(0, Math.floor((Date.now() - new Date(iso)) / 60000));
+function ticket(p, prep){
+  const m = minutos(p.creado);
+  return `<div class="tk ${prep ? 'prep' : ''}">
+    <div class="top"><h3>${p.mesa === 'Para llevar' ? 'Para llevar' : 'Mesa ' + esc(p.mesa)}</h3><span class="min ${m >= MIN_TARDE ? 'tarde' : ''}">${m} min</span></div>
+    <div class="meta">${esc(p.mesera)} · pedido a las ${hora(p.creado)}</div>
+    <ul>${p.items.map(l => `<li><b>${l.c}×</b>${esc(l.n)}${l.nota ? `<em>${esc(l.nota)}</em>` : ''}</li>`).join('')}</ul>
+    ${p.nota ? `<div class="nota">${esc(p.nota)}</div>` : ''}
+    ${prep ? `<button class="b-listo" data-id="${esc(p.id)}" data-a="listo">✓ Listo · avisar a la mesera</button>`
+           : `<button class="b-empezar" data-id="${esc(p.id)}" data-a="preparando">Empezar a preparar</button>`}
+  </div>`;
+}
+function pintarCocina(){
+  const nuevos = pedidos.filter(p => p.estado === 'pendiente').sort((a, b) => new Date(a.creado) - new Date(b.creado));
+  const prep = pedidos.filter(p => p.estado === 'preparando').sort((a, b) => new Date(a.creado) - new Date(b.creado));
+  $('n-nuevos').textContent = nuevos.length; $('n-prep').textContent = prep.length;
+  $('nuevos').innerHTML = nuevos.map(p => ticket(p, false)).join('') || '<p class="vacio">Sin pedidos nuevos.</p>';
+  $('prep').innerHTML = prep.map(p => ticket(p, true)).join('') || '<p class="vacio">Nada en preparación.</p>';
+}
+$('cocina').onclick = async e => {
+  const b = e.target.closest('button[data-id]'); if (!b) return;
+  b.disabled = true;
+  const a = b.dataset.a, ahora = new Date().toISOString();
+  try { await API.cambiar(b.dataset.id, a === 'listo' ? {estado: 'listo', listo_at: ahora} : {estado: 'preparando', preparando_at: ahora}); await refrescar() }
+  catch (err){ avisar('No se pudo guardar. Revise el internet.', true); b.disabled = false }
+};
+let ctx;
+$('sonido').onclick = () => {
+  try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); sonido = true; pitar();
+        $('sonido').textContent = 'Sonido activado'; } catch (e){ $('sonido').textContent = 'Este equipo no permite sonido' }
+};
+function pitar(){
+  if (!sonido || !ctx) return;
+  [0, .25].forEach(t => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+    g.gain.setValueAtTime(.25, ctx.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + t + .2); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + .22) });
+}
+
+/* ---------- Resumen ---------- */
+function pintarResumen(){
+  const ok = pedidos.filter(p => p.estado === 'entregado');
+  $('k-total').textContent = plata(ok.reduce((s, p) => s + Number(p.total), 0));
+  $('k-ped').textContent = pedidos.filter(p => p.estado !== 'cancelado').length;
+  $('k-abiertos').textContent = pedidos.filter(p => ['pendiente','preparando','listo'].includes(p.estado)).length;
+  const t = pedidos.filter(p => p.listo_at).map(p => (new Date(p.listo_at) - new Date(p.creado)) / 60000);
+  $('k-tiempo').textContent = t.length ? Math.round(t.reduce((a, b) => a + b, 0) / t.length) : '–';
+  const cuenta = {};
+  pedidos.filter(p => p.estado !== 'cancelado').forEach(p => p.items.forEach(l => cuenta[l.n] = (cuenta[l.n] || 0) + l.c));
+  const top = Object.entries(cuenta).sort((a, b) => b[1] - a[1]).slice(0, 6), max = top[0]?.[1] || 1;
+  $('top').innerHTML = top.length ? top.map(([n, c]) => `<div class="barra"><span>${esc(n)}</span><i style="width:${Math.max(4, c / max * 50)}%"></i><b>${c}</b></div>`).join('') : '<p class="vacio">Todavía no hay pedidos.</p>';
+  $('tabla').innerHTML = [...pedidos].sort((a, b) => new Date(b.creado) - new Date(a.creado)).map(p => `<tr>
+    <td>${hora(p.creado)}</td><td>${esc(p.mesa)}</td><td>${esc(p.mesera)}</td>
+    <td>${p.items.map(l => l.c + '× ' + esc(l.n)).join('<br>')}</td>
+    <td><span class="est e-${p.estado}">${ETQ[p.estado] || esc(p.estado)}</span></td><td class="num">${plata(p.total)}</td>
+    <td>${['pendiente','preparando'].includes(p.estado) ? `<button class="b-cancel" data-id="${esc(p.id)}">Anular</button>` : ''}</td></tr>`).join('')
+    || '<tr><td colspan="7" class="vacio">Sin pedidos hoy.</td></tr>';
+}
+let porAnular = null;
+$('tabla').onclick = async e => {
+  const b = e.target.closest('.b-cancel'); if (!b) return;
+  if (porAnular !== b.dataset.id){ porAnular = b.dataset.id; b.textContent = '¿Seguro? Toque otra vez'; return }
+  porAnular = null;
+  try { await API.cambiar(b.dataset.id, {estado: 'cancelado'}); await refrescar() } catch (err){ avisar('No se pudo anular.', true) }
+};
+
+/* ---------- Avisos y refresco ---------- */
+let tAviso;
+function avisar(txt, malo){ const a = $('aviso'); a.textContent = txt; a.style.background = malo ? 'var(--rojo)' : 'var(--verde)'; a.classList.remove('hide');
+  clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.add('hide'), 4000) }
+
+function pintar(){
+  if (vista === 'mesera') pintarMis(); else if (vista === 'cocina') pintarCocina(); else pintarResumen();
+}
+let ocupado = false;
+async function refrescar(){
+  if (ocupado) return; ocupado = true;
+  try {
+    const antes = new Map(pedidos.map(p => [p.id, p.estado]));
+    pedidos = (await API.listar()).map(p => ({...p, items: typeof p.items === 'string' ? JSON.parse(p.items) : (p.items || [])}));
+    if (!primera){
+      const nuevos = pedidos.filter(p => p.estado === 'pendiente' && !antes.has(p.id));
+      if (nuevos.length && vista === 'cocina'){ pitar(); avisar('Pedido nuevo: ' + nuevos.map(p => p.mesa === 'Para llevar' ? 'para llevar' : 'mesa ' + p.mesa).join(', ')) }
+      const nombre = $('nombre').value.trim().toLowerCase();
+      const listos = pedidos.filter(p => p.estado === 'listo' && antes.get(p.id) && antes.get(p.id) !== 'listo' && (!nombre || p.mesera.toLowerCase() === nombre));
+      if (listos.length && vista === 'mesera'){ avisar('¡Listo para entregar! ' + listos.map(p => p.mesa === 'Para llevar' ? 'Para llevar' : 'Mesa ' + p.mesa).join(', '));
+        try { navigator.vibrate && navigator.vibrate([200, 100, 200]) } catch (e){} }
+    }
+    primera = false;
+    if (enLinea) $('red').textContent = 'En línea · ' + new Date().toLocaleTimeString('es-EC', {hour: '2-digit', minute: '2-digit'});
+    pintar();
+  } catch (err){ if (enLinea) $('red').textContent = 'Sin conexión · reintentando' }
+  ocupado = false;
+}
+addEventListener('storage', e => { if (e.key === 'paraiso_pedidos_v1') refrescar() });
+
+/* ---------- Arranque ---------- */
+(async () => {
+  try { MENU = await API.menu() } catch (err){ MENU = MENU_BASE; avisar('No se pudo leer la carta de Supabase; se usa la carta guardada.', true) }
+  pintarMesas(); pintarCats(); pintarProductos(); pintarCarrito();
+  mostrar(['mesera','cocina','resumen'].includes(vista) ? vista : 'mesera');
+  await refrescar();
+  setInterval(refrescar, enLinea ? 4000 : 2000);
+  setInterval(() => { if (vista === 'cocina') pintarCocina() }, 30000);
+})();
+}
+</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<style>@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}</style>
+</body>
+</html>
