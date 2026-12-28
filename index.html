@@ -109,6 +109,8 @@ main{max-width:1240px;margin:0 auto;padding:16px}
 .ped.listo{border:2px solid var(--verde);animation:latido 1.2s ease-in-out infinite}
 @keyframes latido{50%{box-shadow:0 0 0 6px rgba(31,154,75,.25)}}
 .ped ul{margin:6px 0;padding-inline-start:18px;color:var(--mute);font-size:15px}
+.lst li.ok{color:var(--verde);font-weight:800;list-style:none;margin-inline-start:-18px}.lst .v{display:inline-block;width:18px}
+.parcial{font-weight:800;font-size:13px;color:var(--verde);margin-bottom:4px}
 .btn-ok{background:var(--verde);color:#fff;font-weight:800;width:100%;margin-top:6px}
 #aviso{position:fixed;inset:auto 12px 12px;max-width:520px;margin:0 auto;background:var(--verde);color:#fff;font-weight:800;padding:14px 16px;border-radius:14px;z-index:9;box-shadow:0 8px 30px rgba(0,0,0,.25)}
 </style>
@@ -159,6 +161,15 @@ main{max-width:1240px;margin:0 auto;padding:16px}
 .tk ul{list-style:none;margin:10px 0;padding:0}
 .tk li{font-size:20px;font-weight:700;padding:6px 0;border-bottom:1px dashed var(--line)}
 .tk li b{display:inline-block;min-width:40px;color:var(--mango)}
+.tk li.it{cursor:pointer;display:flex;align-items:center;gap:8px;min-height:44px;border-radius:8px;padding-inline:4px}
+.tk li.it b{flex:none;min-width:32px}.tk li.it .nm{flex:1;min-width:0}
+.tk li.it:hover{background:var(--selva2)}
+.tk .ck{flex:none;width:28px;min-width:28px;height:28px;border:2px solid var(--line);border-radius:8px;display:grid;place-items:center;font-size:18px;color:#fff}
+.tk li.ok .ck{background:var(--verde);border-color:var(--verde)}
+.tk li.ok{color:var(--mute);text-decoration:line-through}.tk li.ok b{color:var(--mute)}
+.tk li.it em{padding-inline-start:0}
+.tk .prog{font-weight:800;font-size:14px;color:var(--mute);margin-top:6px}
+.tk .barra-t{font:800 13px Nunito;color:#fff;background:#c026d3;border-radius:6px;padding:2px 8px;display:inline-block;margin-top:6px}
 .tk li em{display:block;font-style:normal;font-size:15px;color:var(--rojo);font-weight:800;padding-inline-start:40px}
 .tk .nota{background:var(--mango2);border-radius:10px;padding:8px 10px;font-weight:800;margin-bottom:8px}
 .tk button{width:100%;min-height:56px;font-size:19px;font-weight:800}
@@ -359,6 +370,10 @@ const API = {
     if (!enLinea){ const o = ls.get('paraiso_carta_demo', {}); o[id] = {p: precio, activo, dia: hoy()}; ls.set('paraiso_carta_demo', o); return }
     await rpc('producto_cambiar', {p_id: id, p_precio: precio, p_activo: activo});
   },
+  async marcar(id, idx, ok){
+    if (!enLinea){ memoria = ls.get('paraiso_pedidos_v1', memoria); const p = memoria.find(x => x.id === id); if (p && p.items[idx]) p.items[idx].ok = ok; ls.set('paraiso_pedidos_v1', memoria); return }
+    await rpc('marcar_item', {p_id: id, p_idx: idx, p_ok: ok});
+  },
   async cobrar(ids, pago){
     const ahora = new Date().toISOString();
     if (!enLinea){ memoria = ls.get('paraiso_pedidos_v1', memoria); memoria.forEach(p => { if (ids.includes(p.id) && !p.pagado_at){ p.pagado_at = ahora; p.pago = pago } }); ls.set('paraiso_pedidos_v1', memoria); return }
@@ -496,7 +511,8 @@ $('enviar').onclick = async () => {
   } catch (err){ avisar('No se pudo enviar. Revise el internet y toque otra vez «Enviar».', true); pintarCarrito() }
 };
 
-function lista(p){ return '<ul>' + p.items.map(l => `<li>${l.c} × ${esc(l.n)}${l.nota ? ' — ' + esc(l.nota) : ''}</li>`).join('') + '</ul>' }
+function lista(p){ return '<ul class="lst">' + p.items.map(l => `<li class="${l.ok ? 'ok' : ''}">${l.ok ? '<span class="v">✓</span> ' : ''}${l.c} × ${esc(l.n)}${l.nota ? ' — ' + esc(l.nota) : ''}</li>`).join('') + '</ul>'
+  + (p.estado === 'preparando' && p.items.some(l => l.ok) ? `<div class="parcial">${p.items.filter(l => l.ok).length} de ${p.items.length} listos para llevar</div>` : '') }
 const ETQ = {sinenviar: 'Sin enviar', pendiente: 'En espera', preparando: 'Preparando', listo: 'LISTO', entregado: 'Entregado', cancelado: 'Cancelado'};
 function pintarMis(){
   const nombre = $('nombre').value.trim().toLowerCase();
@@ -521,12 +537,23 @@ const hora = iso => new Date(iso).toLocaleTimeString('es-EC', {hour: '2-digit', 
 const minutos = iso => Math.max(0, Math.floor((Date.now() - new Date(iso)) / 60000));
 // Adicional: la misma mesa ya tenia un pedido antes, todavia sin cobrar
 const esAdicional = p => p.mesa !== 'Para llevar' && pedidos.some(o => o.id !== p.id && o.mesa === p.mesa && !o.pagado_at && o.estado !== 'cancelado' && new Date(o.creado) < new Date(p.creado));
+// Bebidas, micheladas y paletas las prepara la barra
+const esBarra = n => /^(bebidas|micheladas|paletas)$/i.test(catDe(n));
+function itemsTk(p){
+  const li = (l, i) => `<li class="it ${l.ok ? 'ok' : ''}" data-id="${esc(p.id)}" data-i="${i}" role="button" tabindex="0" aria-pressed="${!!l.ok}">
+      <span class="ck">${l.ok ? '✓' : ''}</span><b>${l.c}×</b><span class="nm">${esc(l.n)}${l.nota ? `<em>${esc(l.nota)}</em>` : ''}</span></li>`;
+  const com = p.items.map((l, i) => [l, i]).filter(([l]) => !esBarra(l.n)), bar = p.items.map((l, i) => [l, i]).filter(([l]) => esBarra(l.n));
+  const hechos = p.items.filter(l => l.ok).length;
+  return `<div class="prog">${hechos} de ${p.items.length} listos</div>`
+    + (com.length ? `<ul>${com.map(([l, i]) => li(l, i)).join('')}</ul>` : '')
+    + (bar.length ? `<div class="barra-t">Barra</div><ul>${bar.map(([l, i]) => li(l, i)).join('')}</ul>` : '');
+}
 function ticket(p, prep){
   const m = minutos(p.creado);
   return `<div class="tk ${prep ? 'prep' : ''}">
     <div class="top"><h3>${p.mesa === 'Para llevar' ? 'Para llevar' : 'Mesa ' + esc(p.mesa)}${esAdicional(p) ? ' <span class="adic">+ Adicional</span>' : ''}</h3><span class="min ${m >= MIN_TARDE ? 'tarde' : ''}">${m} min</span></div>
     <div class="meta">${quien(p) ? '<b>' + esc(quien(p)) + '</b> · ' : ''}${esc(p.mesera)} · pedido a las ${hora(p.creado)}</div>
-    <ul>${p.items.map(l => `<li><b>${l.c}×</b>${esc(l.n)}${l.nota ? `<em>${esc(l.nota)}</em>` : ''}</li>`).join('')}</ul>
+    ${itemsTk(p)}
     ${p.nota ? `<div class="nota">${esc(p.nota)}</div>` : ''}
     ${prep ? `<button class="b-listo" data-id="${esc(p.id)}" data-a="listo">✓ Listo</button>`
            : `<button class="b-empezar" data-id="${esc(p.id)}" data-a="preparando">Empezar</button>`}
@@ -549,6 +576,20 @@ function pintarCocina(){
     </div>`).join('') || '<p class="vacio">Todavía nada.</p>';
 }
 $('cocina').onclick = async e => {
+  const it = e.target.closest('li.it');
+  if (it){
+    const p = pedidos.find(x => x.id === it.dataset.id); if (!p) return;
+    const i = +it.dataset.i, ok = !p.items[i].ok;
+    p.items[i].ok = ok; pintarCocina();                                  // se ve al instante
+    try {
+      await API.marcar(p.id, i, ok);
+      const ahora = new Date().toISOString();
+      if (p.items.every(l => l.ok)) await API.cambiar(p.id, {estado: 'listo', listo_at: ahora});          // todo listo
+      else if (ok && p.estado === 'pendiente') await API.cambiar(p.id, {estado: 'preparando', preparando_at: ahora});
+      await refrescar();
+    } catch (err){ p.items[i].ok = !ok; pintarCocina(); avisar('No se pudo guardar. Revise el internet.', true) }
+    return;
+  }
   const b = e.target.closest('button[data-id]'); if (!b) return;
   b.disabled = true;
   const a = b.dataset.a, ahora = new Date().toISOString();
@@ -740,7 +781,7 @@ async function enviarCola(){
 async function refrescar(){
   if (ocupado) return; ocupado = true;
   try {
-    const antes = new Map(pedidos.map(p => [p.id, p.estado]));
+    const antes = new Map(pedidos.map(p => [p.id, p.estado])), viejos = pedidos.map(p => ({id: p.id, items: p.items.map(l => ({...l}))}));
     if (enLinea) await enviarCola();
     let lista;
     try {
@@ -752,6 +793,12 @@ async function refrescar(){
     }
     pedidos = lista.concat(colaComoPedidos());
     if (!primera){
+      const nomM = $('nombre').value.trim().toLowerCase();
+      const antesItems = new Map(viejos.map(p => [p.id, p.items.map(l => !!l.ok)]));
+      const salieron = [];
+      pedidos.forEach(p => { const a = antesItems.get(p.id); if (!a || p.estado === 'listo' || (nomM && p.mesera.toLowerCase() !== nomM)) return;
+        p.items.forEach((l, i) => { if (l.ok && !a[i]) salieron.push((p.mesa === 'Para llevar' ? 'Llevar' : 'Mesa ' + p.mesa) + ': ' + l.n) }) });
+      if (salieron.length && vista === 'mesera'){ avisar('Ya puede llevar · ' + salieron.join(' · ')); try { navigator.vibrate && navigator.vibrate(150) } catch (e){} }
       const nuevos = pedidos.filter(p => p.estado === 'pendiente' && !antes.has(p.id));
       if (nuevos.length && vista === 'cocina'){ pitar(); avisar('Pedido nuevo: ' + nuevos.map(p => p.mesa === 'Para llevar' ? 'para llevar' : 'mesa ' + p.mesa).join(', ')) }
       const nombre = $('nombre').value.trim().toLowerCase();
