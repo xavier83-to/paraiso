@@ -216,6 +216,8 @@ main{max-width:1240px;margin:0 auto;padding:16px}
 .env-r .top{display:flex;justify-content:space-between;gap:6px;align-items:center}.env-r .it{font-size:14px;margin:3px 0}.env-r small{color:var(--mute)}
 .mini-res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .mini-res button{min-height:64px;border-radius:14px;color:#fff;font-weight:800;font-size:13px;line-height:1.2}
+.mini-res button.sel{outline:4px solid var(--ink,#111);outline-offset:2px}.mini-res button.apag{opacity:.45}
+.ver-todos{min-height:30px;font-size:13px;font-weight:800;padding:0 10px;margin-inline-start:8px;background:var(--line);color:inherit}
 .mini-res b{display:block;font:700 26px Fredoka}
 </style>
 <section id="entregas" class="hide">
@@ -660,70 +662,86 @@ function grupos(){
   return {
     por: ms.filter(p => p.estado === 'listo' || (p.estado === 'preparando' && p.items.some(l => l.ok))).sort(porOrden),
     coc: ms.filter(p => ['pendiente', 'preparando', 'sinenviar'].includes(p.estado)).sort(porOrden),
-    ent: ms.filter(p => p.estado === 'entregado').sort(porOrden)
+    ent: ms.filter(p => p.estado === 'entregado').sort((a, b) => !!a.pagado_at - !!b.pagado_at || porOrden(a, b))   // por cobrar arriba, cobrados abajo
   };
 }
 function pintarTabEnt(){
   const n = grupos().por.filter(p => p.estado === 'listo').length;
   $('n-ent-tab').textContent = n; $('n-ent-tab').classList.toggle('hide', !n);
 }
+/* ---------- Tarjetas (las mismas en Mesera y en Entregas) ---------- */
+let VERIF = ls.get('paraiso_verif', {});
+const vk = (p, i) => p.id + ':' + i;
+const mesaT = p => (p.mesa === 'Para llevar' ? 'Para llevar' : 'Mesa ' + esc(p.mesa)) + (quien(p) ? ' · ' + esc(quien(p)) : '') + etqMesera(p);
+function tjPor(p){
+  const total = p.estado === 'listo';
+  const faltaV = p.items.filter((l, i) => l.ok && !VERIF[vk(p, i)]).length;
+  return `<div class="ec ${total ? 'listo' : ''}"><div class="top"><h3>${mesaT(p)}</h3>${total ? '<span class="est e-listo">LISTO</span>' : '<span class="tag-p">Parcial</span>'}</div>
+    <small>Toque cada plato al ponerlo en la bandeja:</small>
+    <ul class="vf">${p.items.map((l, i) => l.ok
+      ? `<li class="${VERIF[vk(p, i)] ? 'si' : ''}" data-v="${esc(vk(p, i))}"><span class="bx">${VERIF[vk(p, i)] ? '✓' : ''}</span><span>${l.c} × ${esc(l.n)}${l.nota ? `<em>${esc(l.nota)}</em>` : ''}</span></li>`
+      : `<li class="coc"><span class="bx">…</span><span>${l.c} × ${esc(l.n)} · en cocina</span></li>`).join('')}</ul>
+    ${total ? `<button class="b-ent" data-id="${esc(p.id)}" ${faltaV ? 'disabled' : ''}>${faltaV ? 'Verifique ' + faltaV + ' plato(s)' : '✓ Entregado en mesa'}</button>`
+            : '<small>Lleve lo que ya salió. El pedido se cierra cuando cocina termine todo.</small>'}
+  </div>`;
+}
+const tjCoc = p => `<div class="ec"><div class="top"><h3>${mesaT(p)}</h3><span class="est e-${p.estado}">${ETQ[p.estado] || esc(p.estado)}</span></div>
+    <ul class="lst">${p.items.map(l => `<li class="${l.ok ? 'ok' : ''}">${l.ok ? '<span class="v">✓</span> ' : ''}${l.c} × ${esc(l.n)}</li>`).join('')}</ul>
+    <small>pedido ${hora(p.creado)} · hace ${minutos(p.creado)} min</small></div>`;
+const tjEnt = p => `<div class="ec"><div class="top"><h3>${mesaT(p)}</h3><span class="est e-entregado">✓ En mesa ${p.entregado_at ? hora(p.entregado_at) : ''}</span></div>
+    <ul class="lst">${p.items.map(l => `<li>${l.c} × ${esc(l.n)}</li>`).join('')}</ul>
+    <small>pedido ${hora(p.creado)} · ${plata(p.total)}</small>
+    ${p.pagado_at ? `<div class="pagado">✓ Pagado · ${esc(p.pago || '')}</div>` : `<button class="btn-cobrar" data-cobrar="${esc(p.mesa === 'Para llevar' ? 'L-' + p.id : p.mesa)}">Cobrar ${esc(nomMesa(p.mesa))}</button>`}
+  </div>`;
+
+// Mesera: los 3 cuadros filtran la lista de abajo (otro toque = ver todos)
+let VER_MIS = '';
 function pintarMis(){
   if (!$('nombre').value){ $('mis-lista').innerHTML = '<p class="vacio">Toque arriba su número de mesera.</p>'; return }
   const g = grupos(), ms = misPedidos().filter(p => p.estado !== 'sinenviar').sort(porOrden);
   const cola = misPedidos().filter(p => p.estado === 'sinenviar');
   const chip = p => p.estado === 'entregado' ? '<span class="est e-entregado">✓ En mesa</span>' : `<span class="est e-${p.estado}">${ETQ[p.estado] || esc(p.estado)}</span>`;
-  $('mis-lista').innerHTML = filtroHtml() + `<div class="mini-res">
-    <button data-ir style="background:#16a34a"><b>${g.por.length}</b>Por entregar</button>
-    <button data-ir style="background:#c026d3"><b>${g.coc.length}</b>En cocina</button>
-    <button data-ir style="background:#475569"><b>${g.ent.length}</b>Entregados</button></div>
-    ${cola.length ? `<p style="color:#d62f2f;font-weight:800;margin:10px 0 0">⚠ ${cola.length} pedido(s) esperando internet para enviarse.</p>` : ''}
-    <h3 style="font-size:17px;margin:14px 0 6px">✓ Enviados a cocina hoy (${ms.length})${SOLO_MIAS ? ' · solo las mías' : ' · todas'}</h3>
-    ${ms.length ? ms.map(p => `<div class="env-r ${p.estado}"><div class="top"><b>${p.mesa === 'Para llevar' ? 'Para llevar' : 'Mesa ' + esc(p.mesa)}${quien(p) ? ' · ' + esc(quien(p)) : ''}${etqMesera(p)}</b>${chip(p)}</div>
+  const cuadro = (k, color, txt) => `<button data-ver="${k}" style="background:${color}" class="${VER_MIS === k ? 'sel' : VER_MIS ? 'apag' : ''}"><b>${g[k].length}</b>${txt}</button>`;
+  const TIT = {por: '🔔 Por entregar', coc: '🍳 En cocina', ent: '✓ Entregados'};
+  let cuerpo;
+  if (VER_MIS){
+    const lst = g[VER_MIS], f = VER_MIS === 'por' ? tjPor : VER_MIS === 'coc' ? tjCoc : tjEnt;
+    cuerpo = `<h3 style="font-size:17px;margin:14px 0 6px">${TIT[VER_MIS]} (${lst.length}) <button data-ver="${VER_MIS}" class="ver-todos">Ver todos ✕</button></h3>`
+      + (lst.length ? lst.map(f).join('') : '<p class="vacio">Ninguno.</p>');
+  } else {
+    cuerpo = `<h3 style="font-size:17px;margin:14px 0 6px">✓ Enviados a cocina hoy (${ms.length})${SOLO_MIAS ? ' · solo las mías' : ' · todas'}</h3>
+    ${ms.length ? ms.map(p => `<div class="env-r ${p.estado}"><div class="top"><b>${mesaT(p)}</b>${chip(p)}</div>
       <div class="it">${p.items.map(l => (l.ok ? '✓ ' : '') + l.c + '× ' + esc(l.n)).join(', ')}</div>
       <small>enviado ${hora(p.creado)} · ${plata(p.total)}${p.pagado_at ? ' · ✓ Pagado' : ''}</small></div>`).join('') : '<p class="vacio">Todavía no ha enviado pedidos hoy.</p>'}`;
+  }
+  $('mis-lista').innerHTML = filtroHtml() + `<div class="mini-res">${cuadro('por', '#16a34a', 'Por entregar')}${cuadro('coc', '#c026d3', 'En cocina')}${cuadro('ent', '#475569', 'Entregados')}</div>
+    ${cola.length ? `<p style="color:#d62f2f;font-weight:800;margin:10px 0 0">⚠ ${cola.length} pedido(s) esperando internet para enviarse.</p>` : ''}` + cuerpo;
 }
-/* ---------- Entregas: verificar cada plato antes de llevar ---------- */
-let VERIF = ls.get('paraiso_verif', {});
-const vk = (p, i) => p.id + ':' + i;
+/* ---------- Entregas ---------- */
 function pintarEntregas(){
   $('ent-yo').textContent = $('nombre').value || 'sin elegir'; $('ent-filtro').innerHTML = filtroHtml();
   if (!$('nombre').value){ ['e-por','e-coc','e-ent'].forEach(x => $(x).innerHTML = ''); $('e-por').innerHTML = '<p class="vacio">Primero toque su número en la pestaña «Mesera».</p>'; return }
-  const g = grupos(), mesaT = p => (p.mesa === 'Para llevar' ? 'Para llevar' : 'Mesa ' + esc(p.mesa)) + (quien(p) ? ' · ' + esc(quien(p)) : '') + etqMesera(p);
+  const g = grupos();
   $('n-e1').textContent = g.por.length; $('n-e2').textContent = g.coc.length; $('n-e3').textContent = g.ent.length;
-  $('e-por').innerHTML = g.por.map(p => {
-    const total = p.estado === 'listo';
-    const listos = p.items.map((l, i) => [l, i]).filter(([l]) => l.ok);
-    const faltaV = listos.filter(([l, i]) => !VERIF[vk(p, i)]).length;
-    return `<div class="ec ${total ? 'listo' : ''}"><div class="top"><h3>${mesaT(p)}</h3>${total ? '<span class="est e-listo">LISTO</span>' : '<span class="tag-p">Parcial</span>'}</div>
-      <small>Toque cada plato al ponerlo en la bandeja:</small>
-      <ul class="vf">${p.items.map((l, i) => l.ok
-        ? `<li class="${VERIF[vk(p, i)] ? 'si' : ''}" data-v="${esc(vk(p, i))}"><span class="bx">${VERIF[vk(p, i)] ? '✓' : ''}</span><span>${l.c} × ${esc(l.n)}${l.nota ? `<em>${esc(l.nota)}</em>` : ''}</span></li>`
-        : `<li class="coc"><span class="bx">…</span><span>${l.c} × ${esc(l.n)} · en cocina</span></li>`).join('')}</ul>
-      ${total ? `<button class="b-ent" data-id="${esc(p.id)}" ${faltaV ? 'disabled' : ''}>${faltaV ? 'Verifique ' + faltaV + ' plato(s)' : '✓ Entregado en mesa'}</button>`
-              : '<small>Lleve lo que ya salió. El pedido se cierra cuando cocina termine todo.</small>'}
-    </div>`;
-  }).join('') || '<p class="vacio">Nada por entregar.</p>';
-  $('e-coc').innerHTML = g.coc.map(p => `<div class="ec"><div class="top"><h3>${mesaT(p)}</h3><span class="est e-${p.estado}">${ETQ[p.estado] || esc(p.estado)}</span></div>
-      <ul class="lst">${p.items.map(l => `<li class="${l.ok ? 'ok' : ''}">${l.ok ? '<span class="v">✓</span> ' : ''}${l.c} × ${esc(l.n)}</li>`).join('')}</ul>
-      <small>pedido ${hora(p.creado)} · hace ${minutos(p.creado)} min</small></div>`).join('') || '<p class="vacio">Nada en cocina.</p>';
-  $('e-ent').innerHTML = g.ent.map(p => `<div class="ec"><div class="top"><h3>${mesaT(p)}</h3><span class="est e-entregado">✓ En mesa ${p.entregado_at ? hora(p.entregado_at) : ''}</span></div>
-      <ul class="lst">${p.items.map(l => `<li>${l.c} × ${esc(l.n)}</li>`).join('')}</ul>
-      <small>pedido ${hora(p.creado)} · ${plata(p.total)}</small>
-      ${p.pagado_at ? `<div class="pagado">✓ Pagado · ${esc(p.pago || '')}</div>` : `<button class="btn-cobrar" data-cobrar="${esc(p.mesa === 'Para llevar' ? 'L-' + p.id : p.mesa)}">Cobrar ${esc(nomMesa(p.mesa))}</button>`}
-    </div>`).join('') || '<p class="vacio">Todavía nada entregado.</p>';
+  $('e-por').innerHTML = g.por.map(tjPor).join('') || '<p class="vacio">Nada por entregar.</p>';
+  $('e-coc').innerHTML = g.coc.map(tjCoc).join('') || '<p class="vacio">Nada en cocina.</p>';
+  $('e-ent').innerHTML = g.ent.map(tjEnt).join('') || '<p class="vacio">Todavía nada entregado.</p>';
 }
-$('entregas').onclick = async e => {
+// Toques en las tarjetas (sirve para Mesera y Entregas)
+async function toqueTarjeta(e){
+  const vr = e.target.closest('[data-ver]'); if (vr){ VER_MIS = VER_MIS === vr.dataset.ver ? '' : vr.dataset.ver; pintarMis(); return }
   const cb = e.target.closest('[data-cobrar]'); if (cb) return abrirCobro(cb.dataset.cobrar);
   const v = e.target.closest('li[data-v]');
   if (v){ if (VERIF[v.dataset.v]) delete VERIF[v.dataset.v]; else VERIF[v.dataset.v] = Date.now();
     const lim = Date.now() - 2 * 864e5; for (const k in VERIF) if (VERIF[k] < lim) delete VERIF[k];
-    ls.set('paraiso_verif', VERIF); pintarEntregas(); return }
+    ls.set('paraiso_verif', VERIF); pintar(); return }
   const b = e.target.closest('.b-ent'); if (!b || b.disabled) return;
   b.disabled = true; b.textContent = 'Guardando…';
   try { await API.cambiar(b.dataset.id, {estado: 'entregado', entregado_at: new Date().toISOString()}); avisar('✓ Entregado en mesa'); await refrescar() }
-  catch (err){ avisar('No se pudo guardar. Intente otra vez.', true); pintarEntregas() }
-};
-$('mis-lista').onclick = e => { if (e.target.closest('[data-ir]')) mostrar('entregas') };
+  catch (err){ avisar('No se pudo guardar. Intente otra vez.', true); pintar() }
+}
+$('entregas').onclick = toqueTarjeta;
+$('mis-lista').onclick = toqueTarjeta;
 
 /* ---------- Cocina ---------- */
 const quien = p => p.cliente || (/^Cliente: ([^·]+)/.exec(p.nota || '')?.[1]?.trim()) || '';
@@ -801,7 +819,7 @@ function llamar(titulo, texto){
   pitar(); setTimeout(pitar, 700);
   try { navigator.vibrate && navigator.vibrate([300, 150, 300, 150, 300]) } catch (e){}
 }
-$('ll-ok').onclick = () => { $('llamado').classList.add('hide'); if (vista !== 'entregas') mostrar('entregas') };
+$('ll-ok').onclick = () => { $('llamado').classList.add('hide'); if (vista === 'mesera'){ VER_MIS = 'por'; pintarMis(); $('mis-lista').scrollIntoView({behavior: 'smooth'}) } };
 $('sonido').onclick = () => {
   try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); sonido = true; pitar();
         $('sonido').textContent = 'Sonido activado'; } catch (e){ $('sonido').textContent = 'Este equipo no permite sonido' }
